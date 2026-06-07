@@ -17,8 +17,9 @@ class AuthTokenNotifier extends Notifier<String?> {
   void clear() => state = null;
 }
 
-final authTokenProvider =
-    NotifierProvider<AuthTokenNotifier, String?>(AuthTokenNotifier.new);
+final authTokenProvider = NotifierProvider<AuthTokenNotifier, String?>(
+  AuthTokenNotifier.new,
+);
 
 /// The single shared [Dio] instance used for all REST calls.
 ///
@@ -34,9 +35,7 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
-  dio.interceptors.add(
-    AuthInterceptor(() => ref.read(authTokenProvider)),
-  );
+  dio.interceptors.add(AuthInterceptor(() => ref.read(authTokenProvider)));
 
   return dio;
 });

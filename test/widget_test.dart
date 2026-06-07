@@ -5,9 +5,7 @@ import 'package:novel_translator_mobile/app.dart';
 
 void main() {
   testWidgets('App boots into the home screen', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: App()),
-    );
+    await tester.pumpWidget(const ProviderScope(child: App()));
     await tester.pumpAndSettle();
 
     // go_router lands on the home route, which renders the Novels app bar.

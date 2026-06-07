@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Generated sources (build_runner: freezed / json_serializable).
+# CI regenerates these via `dart run build_runner build`.
+*.g.dart
+*.freezed.dart
