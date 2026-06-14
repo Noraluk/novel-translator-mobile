@@ -48,3 +48,19 @@ app.*.map.json
 # CI regenerates these via `dart run build_runner build`.
 *.g.dart
 *.freezed.dart
+
+# Firebase config — obtained from console / generated. Keep out of VCS.
+# Restore with `flutterfire configure` (see docs/setup.md).
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
+lib/firebase_options.dart
+
+# Native social-login secrets (Facebook app id / client token).
+# Commit only the *.example.* templates; fill real values in the gitignored copies.
+android/app/src/main/res/values/secrets.xml
+ios/Flutter/Secrets.xcconfig
+
+# Local app config passed via --dart-define-from-file (real values, gitignored).
+# Commit only config/app-config.example.json as a template.
+config/app-config.json

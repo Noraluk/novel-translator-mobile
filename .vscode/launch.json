@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "novel_translator_mobile",
+      "request": "launch",
+      "type": "dart",
+      "toolArgs": ["--dart-define-from-file=config/app-config.json"]
+    },
+    {
+      "name": "novel_translator_mobile (profile)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "profile",
+      "toolArgs": ["--dart-define-from-file=config/app-config.json"]
+    },
+    {
+      "name": "novel_translator_mobile (release)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release",
+      "toolArgs": ["--dart-define-from-file=config/app-config.json"]
+    }
+  ]
+}

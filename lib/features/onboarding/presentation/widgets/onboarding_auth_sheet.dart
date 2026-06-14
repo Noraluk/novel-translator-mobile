@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
+import 'package:novel_translator_mobile/core/errors/app_exception.dart';
+import 'package:novel_translator_mobile/features/auth/domain/entities/social_provider.dart';
+import 'package:novel_translator_mobile/features/auth/presentation/providers/auth_controller.dart';
 
-class OnboardingAuthSheet extends StatelessWidget {
+class OnboardingAuthSheet extends ConsumerWidget {
   const OnboardingAuthSheet({required this.onStartReading, super.key});
 
   final VoidCallback onStartReading;
@@ -21,9 +25,46 @@ class OnboardingAuthSheet extends StatelessWidget {
     );
   }
 
+  Future<void> _signIn(
+    BuildContext context,
+    WidgetRef ref,
+    SocialProvider provider,
+  ) async {
+    // Capture before any await/pop so they survive the sheet closing.
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+
+    // Centered loading overlay on top of everything (incl. the sheet).
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black26,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    await ref.read(authControllerProvider.notifier).signIn(provider);
+    rootNavigator.pop(); // dismiss the loading overlay
+
+    final state = ref.read(authControllerProvider);
+    if (state.hasError) {
+      // User-cancel is not a real error — stay silent.
+      if (state.error is CancelledByUserException) return;
+      navigator.pop(); // close the sheet so the SnackBar is visible
+      messenger.showSnackBar(
+        SnackBar(content: Text('Sign-in failed: ${state.error}')),
+      );
+    } else if (state.value != null) {
+      navigator.pop();
+      onStartReading();
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final isBusy = ref.watch(authControllerProvider).isLoading;
+
     return SafeArea(
       top: false,
       child: Padding(
@@ -31,7 +72,6 @@ class OnboardingAuthSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // drag handle
             Container(
               width: 40,
               height: 4,
@@ -60,10 +100,12 @@ class OnboardingAuthSheet extends StatelessWidget {
               width: double.infinity,
               height: 56,
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onStartReading();
-                },
+                onPressed: isBusy
+                    ? null
+                    : () {
+                        Navigator.of(context).pop();
+                        onStartReading();
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.sage,
                   foregroundColor: Colors.white,
@@ -76,10 +118,10 @@ class OnboardingAuthSheet extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                child: Row(
+                child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
-                  children: const [
+                  children: [
                     Text('Start reading'),
                     SizedBox(width: 6),
                     Icon(Icons.chevron_right, size: 20),
@@ -108,34 +150,36 @@ class OnboardingAuthSheet extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _SocialButton(
-                  onTap: () {},
-                  // child: ClipOval(
+                  onTap: isBusy
+                      ? null
+                      : () => _signIn(context, ref, SocialProvider.line),
                   child: Image.asset(
                     'assets/images/line.png',
                     width: 32,
                     height: 32,
                     fit: BoxFit.cover,
                   ),
-                  // ),
                 ),
                 const SizedBox(width: 20),
                 _SocialButton(
-                  onTap: () {},
-                  // child: ClipOval(
+                  onTap: isBusy
+                      ? null
+                      : () => _signIn(context, ref, SocialProvider.google),
                   child: Image.asset(
                     'assets/images/google.png',
                     width: 24,
                     height: 24,
                     fit: BoxFit.cover,
                   ),
-                  // ),
                 ),
                 const SizedBox(width: 20),
                 _SocialButton(
-                  onTap: () {},
+                  onTap: isBusy
+                      ? null
+                      : () => _signIn(context, ref, SocialProvider.facebook),
                   child: const Icon(
                     Icons.facebook,
-                    color: Color(0xFF1877F2), // Facebook blue
+                    color: Color(0xFF1877F2),
                     size: 28,
                   ),
                 ),
@@ -148,13 +192,11 @@ class OnboardingAuthSheet extends StatelessWidget {
   }
 }
 
-/// Circular outlined social sign-in button. [child] is centered inside the
-/// circle (an Icon, or a ClipOval'd image for branded logos).
 class _SocialButton extends StatelessWidget {
   const _SocialButton({required this.child, required this.onTap});
 
   final Widget child;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

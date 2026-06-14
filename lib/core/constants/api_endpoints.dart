@@ -15,6 +15,8 @@ class ApiEndpoints {
   // ---- Auth (REST) ----
   static const String login = '/auth/login';
 
+  static const String socialLogin = '/auth/social';
+
   // ---- Home / browse (REST) ----
   static const String novels = '/novels';
 
