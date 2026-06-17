@@ -2,14 +2,10 @@ import 'package:dio/dio.dart';
 
 import 'package:novel_translator_mobile/core/constants/api_endpoints.dart';
 import 'package:novel_translator_mobile/core/errors/app_exception.dart';
-import 'package:novel_translator_mobile/features/auth/domain/entities/social_provider.dart';
 import 'package:novel_translator_mobile/features/auth/data/models/auth_session_model.dart';
 
 abstract interface class AuthRemoteDataSource {
-  Future<AuthSessionModel> exchangeSocialToken({
-    required SocialProvider provider,
-    required String providerToken,
-  });
+  Future<AuthSessionModel> exchangeSocialToken({required String providerToken});
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -19,18 +15,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<AuthSessionModel> exchangeSocialToken({
-    required SocialProvider provider,
     required String providerToken,
   }) async {
-    // ⚠️ TODO(auth): confirm this request/response shape with the backend team.
-    //   Expected request:  POST /auth/social
-    //                      { "provider": "<google|facebook|line>",
-    //                        "token": "<provider id/access token>" }
-    //   Expected response: AuthSessionModel JSON (see model for shape).
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         ApiEndpoints.socialLogin,
-        data: {'provider': provider.wireName, 'token': providerToken},
+        data: {
+          'id_token':
+              providerToken, // The backend expects the Firebase ID token in a field named "id_token"
+        },
       );
       return AuthSessionModel.fromJson(res.data!);
     } on DioException catch (e) {

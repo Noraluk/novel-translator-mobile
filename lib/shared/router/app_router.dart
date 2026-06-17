@@ -1,6 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:novel_translator_mobile/features/browse/presentation/screens/browse_screen.dart';
+import 'package:novel_translator_mobile/features/home/presentation/screens/home_screen.dart';
+import 'package:novel_translator_mobile/features/library/presentation/screens/library_screen.dart';
 import 'package:novel_translator_mobile/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:novel_translator_mobile/features/profile/presentation/screens/profile_screen.dart';
+import 'package:novel_translator_mobile/shared/widgets/main_shell.dart';
 
 import 'app_routes.dart';
 
@@ -14,6 +19,49 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.onboarding,
         name: AppRoutes.onboardingName,
         builder: (context, state) => const OnboardingScreen(),
+      ),
+
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            MainShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                name: AppRoutes.homeName,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.library,
+                name: AppRoutes.libraryName,
+                builder: (context, state) => const LibraryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.browse,
+                name: AppRoutes.browseName,
+                builder: (context, state) => const BrowseScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                name: AppRoutes.profileName,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );

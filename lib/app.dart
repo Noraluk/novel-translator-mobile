@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 
 import 'core/constants/theme/app_fonts.dart';
 import 'shared/router/app_router.dart';
@@ -21,7 +22,7 @@ class App extends ConsumerWidget {
         ),
         useMaterial3: true,
         fontFamily: AppFonts.plusJakartaSans,
-        scaffoldBackgroundColor: Colors.white,
+        scaffoldBackgroundColor: AppColors.cream,
         cardTheme: const CardThemeData(surfaceTintColor: Colors.transparent),
         appBarTheme: const AppBarTheme(
           surfaceTintColor: Colors.transparent,

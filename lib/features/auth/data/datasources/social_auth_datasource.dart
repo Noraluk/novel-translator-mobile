@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:flutter_line_sdk/flutter_line_sdk.dart';
@@ -17,6 +18,13 @@ const _googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
 /// LINE Login channel id (LINE Developers console), used by the native SDK.
 const _lineChannelId = String.fromEnvironment('LINE_CHANNEL_ID');
+
+/// TEMPORARY (web only): a prepared Firebase ID token supplied at build time
+/// (AUTH_TOKEN in config/app-config.json). The native social SDKs aren't wired
+/// up for web, so on web we skip the provider flow and forward this token to
+/// the backend exactly as if it came from a provider. Remove once web social
+/// login is implemented properly.
+const _webAuthToken = String.fromEnvironment('AUTH_TOKEN');
 
 /// Random URL-safe string used as an OIDC nonce.
 String _generateNonce([int length = 32]) {
@@ -48,6 +56,18 @@ class SocialAuthDataSourceImpl implements SocialAuthDataSource {
 
   @override
   Future<String> obtainToken(SocialProvider provider) async {
+    // TEMPORARY: on web the native social SDKs aren't wired up, so skip the
+    // provider flow entirely and use the prepared Firebase token instead.
+    if (kIsWeb) {
+      if (_webAuthToken.isEmpty) {
+        throw const AuthException(
+          'Web login needs a prepared Firebase token: set AUTH_TOKEN in '
+          'config/app-config.json',
+        );
+      }
+      return _webAuthToken;
+    }
+
     switch (provider) {
       case SocialProvider.google:
         return _signInWithGoogle();
