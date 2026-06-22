@@ -3,15 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/features/translator/domain/entities/translation_language.dart';
 import 'package:novel_translator_mobile/features/translator/presentation/providers/translator_providers.dart';
 
-/// Drop-in replacement for [Text] that shows the original string normally, but
-/// renders an on-device translation to Thai when [translateTitlesProvider] is
-/// enabled. [sourceLanguage] is the API language code of the text (e.g. 'ja',
-/// 'ko', 'zh'); unknown/empty values default to Japanese.
-///
-/// Lives in `shared/` so features can use it without importing the translator
-/// feature's presentation directly (per the feature-boundary rule). While a
-/// translation is in flight the original text is shown dimmed; on error it
-/// falls back to the original so the UI never breaks.
 class TranslatableText extends ConsumerWidget {
   const TranslatableText(
     this.text, {
@@ -37,7 +28,6 @@ class TranslatableText extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(translateTitlesProvider);
     final from = TranslationLanguage.fromCode(sourceLanguage);
-    // Already Thai → nothing to translate.
     if (!enabled || text.trim().isEmpty || from == TranslationLanguage.thai) {
       return _text(text);
     }

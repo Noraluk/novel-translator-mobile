@@ -2,7 +2,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'novel_query.freezed.dart';
 
-/// Field the result list is sorted by. [wire] is the value sent to the API.
 enum NovelSortBy {
   lastUpdatedAt('last_updated_at'),
   publishedAt('published_at'),
@@ -23,10 +22,6 @@ enum NovelSortOrder {
   final String wire;
 }
 
-/// All query parameters for `GET /novels`, as a single immutable value object.
-///
-/// Pure domain — knows nothing about JSON/snake_case wire names. The data layer
-/// is responsible for turning this into the request's query map.
 @freezed
 abstract class NovelQuery with _$NovelQuery {
   const factory NovelQuery({

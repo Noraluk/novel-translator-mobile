@@ -6,7 +6,6 @@ import 'package:novel_translator_mobile/features/auth/presentation/providers/aut
 class Heading extends ConsumerWidget {
   const Heading({super.key});
 
-  /// Greeting that adapts to the current time of day.
   static String _greeting() {
     final hour = DateTime.now().hour;
     if (hour < 12) return 'Good morning';

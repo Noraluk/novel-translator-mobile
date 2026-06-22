@@ -46,8 +46,6 @@ class BrowseController extends AsyncNotifier<Paginated<Novel>> {
 
   bool _loadingMore = false;
 
-  /// Fetch the next page and append it. No-op while a page is in flight or on
-  /// the last page — safe to call repeatedly from a scroll listener.
   Future<void> loadMore() async {
     final current = state.value;
     if (_loadingMore || current == null || !current.page.hasNext) return;

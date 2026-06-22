@@ -5,12 +5,6 @@ import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart
 import 'package:novel_translator_mobile/features/translator/domain/entities/translation_language.dart';
 import 'package:novel_translator_mobile/features/translator/presentation/providers/translator_providers.dart';
 
-/// Opens a centered modal showing [text] translated to Thai. Used for novel
-/// summaries — tap to read the full synopsis in Thai regardless of the inline
-/// translate toggle. [sourceLanguage] is the API language code (e.g. 'ja').
-///
-/// Lives in `shared/` so features can trigger it without importing the
-/// translator feature's presentation directly.
 Future<void> showTranslatedSummary(
   BuildContext context, {
   required String text,
@@ -135,7 +129,6 @@ class _TranslatedSummaryView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Already Thai (or nothing to translate) → show as-is.
     if (from == TranslationLanguage.thai || text.trim().isEmpty) {
       return Text(text, style: _bodyStyle);
     }
@@ -143,8 +136,6 @@ class _TranslatedSummaryView extends ConsumerWidget {
     return ref.watch(cachedTranslationProvider((text: text, from: from))).when(
           data: (thai) => Text(thai.isEmpty ? text : thai, style: _bodyStyle),
           loading: () => const _LoadingState(),
-          // Translation failed → fall back to the original so the user still
-          // sees the summary.
           error: (_, _) => Text(
             text,
             style: _bodyStyle.copyWith(color: AppColors.muted),

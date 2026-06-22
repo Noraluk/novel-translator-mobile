@@ -30,12 +30,10 @@ class OnboardingAuthSheet extends ConsumerWidget {
     WidgetRef ref,
     SocialProvider provider,
   ) async {
-    // Capture before any await/pop so they survive the sheet closing.
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final rootNavigator = Navigator.of(context, rootNavigator: true);
 
-    // Centered loading overlay on top of everything (incl. the sheet).
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -44,13 +42,12 @@ class OnboardingAuthSheet extends ConsumerWidget {
     );
 
     await ref.read(authControllerProvider.notifier).signIn(provider);
-    rootNavigator.pop(); // dismiss the loading overlay
+    rootNavigator.pop();
 
     final state = ref.read(authControllerProvider);
     if (state.hasError) {
-      // User-cancel is not a real error — stay silent.
       if (state.error is CancelledByUserException) return;
-      navigator.pop(); // close the sheet so the SnackBar is visible
+      navigator.pop();
       messenger.showSnackBar(
         SnackBar(content: Text('Sign-in failed: ${state.error}')),
       );

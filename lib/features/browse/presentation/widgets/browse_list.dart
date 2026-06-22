@@ -5,8 +5,6 @@ import 'package:novel_translator_mobile/features/novel/domain/entities/novel.dar
 import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
 import 'package:novel_translator_mobile/shared/widgets/translated_summary_dialog.dart';
 
-/// Cover palette — picked deterministically per novel so a given title always
-/// renders the same colour/icon across rebuilds.
 const List<(Color, IconData)> _covers = [
   (Color(0xFFB9DCF0), Icons.auto_awesome),
   (AppColors.deepgreen, Icons.change_history_rounded),
@@ -15,13 +13,9 @@ const List<(Color, IconData)> _covers = [
   (Color(0xFF8B7BC7), Icons.bubble_chart_outlined),
 ];
 
-/// Truncates [s] to [max] chars, appending an ellipsis when it overflows
-/// (e.g. "Hoshikawa" -> "Hoshi...").
 String _short(String s, [int max = 5]) =>
     s.length > max ? '${s.substring(0, max)}...' : s;
 
-// Title is capped to two lines tall but scrolls vertically to reveal the rest,
-// so long titles stay readable without growing the card.
 const double _titleFontSize = 14;
 const double _titleHeightFactor = 1.3;
 const TextStyle _titleStyle = TextStyle(
@@ -32,8 +26,6 @@ const TextStyle _titleStyle = TextStyle(
 );
 const double _titleMaxHeight = _titleFontSize * _titleHeightFactor * 2;
 
-// Fixed height of the card's cover + content column. Sized to fit title (2
-// lines) + author + genre/tags + summary + status row.
 const double _cardContentHeight = 156;
 
 String _compact(int n) {
@@ -171,13 +163,10 @@ class _BrowseCardState extends State<_BrowseCard> {
                     width: 84,
                     height: _cardContentHeight,
                     fit: BoxFit.cover,
-                    // While downloading, keep the coloured box (no flicker).
                     loadingBuilder: (context, child, progress) =>
                         progress == null
                         ? child
                         : Icon(coverIcon, size: 48, color: iconColor),
-                    // CDN blocked (CORS on web) / 404 / offline -> fall back
-                    // to the coloured box + icon instead of throwing.
                     errorBuilder: (context, _, _) =>
                         Icon(coverIcon, size: 48, color: iconColor),
                   ),
@@ -242,7 +231,6 @@ class _BrowseCardState extends State<_BrowseCard> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        // Genre stays fixed on the left — only tags scroll.
                         _GenreChip(label: novel.genre),
                         const SizedBox(width: 6),
                         Expanded(
@@ -265,7 +253,6 @@ class _BrowseCardState extends State<_BrowseCard> {
                     ),
                     if (novel.summary.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      // Tap to read the full synopsis translated to Thai.
                       GestureDetector(
                         onTap: () => showTranslatedSummary(
                           context,
@@ -343,7 +330,6 @@ class _TagChip extends StatelessWidget {
   }
 }
 
-/// Genre pill — orange, fixed at the left of the tags row.
 class _GenreChip extends StatelessWidget {
   const _GenreChip({required this.label});
 

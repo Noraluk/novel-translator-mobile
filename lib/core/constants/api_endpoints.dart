@@ -1,20 +1,12 @@
-/// Central registry of all REST + SSE endpoints.
-///
-/// Per project rules: no hardcoded URL strings inside datasources — every
-/// path lives here and is composed from [baseUrl].
 class ApiEndpoints {
   const ApiEndpoints._();
 
-  /// Base URL for the backend. Supply per environment at build time with
-  /// `--dart-define=API_BASE_URL=...` (kept out of source; defaults to HTTPS).
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://api.novel-translator.example.com',
   );
 
-  // ---- Auth (REST) ----
   static const String socialLogin = '/v1/auth/login/social';
 
-  // ---- Novels (REST) ----
   static const String novels = '/v1/novels';
 }

@@ -11,22 +11,12 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:novel_translator_mobile/core/errors/app_exception.dart';
 import 'package:novel_translator_mobile/features/auth/domain/entities/social_provider.dart';
 
-/// Web OAuth client id (client_type 3 from google-services.json), required on
-/// Android so Google returns an ID token. Supplied via --dart-define-from-file
-/// (config/app-config.json) so project config stays out of VCS.
 const _googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
-/// LINE Login channel id (LINE Developers console), used by the native SDK.
 const _lineChannelId = String.fromEnvironment('LINE_CHANNEL_ID');
 
-/// TEMPORARY (web only): a prepared Firebase ID token supplied at build time
-/// (AUTH_TOKEN in config/app-config.json). The native social SDKs aren't wired
-/// up for web, so on web we skip the provider flow and forward this token to
-/// the backend exactly as if it came from a provider. Remove once web social
-/// login is implemented properly.
 const _webAuthToken = String.fromEnvironment('AUTH_TOKEN');
 
-/// Random URL-safe string used as an OIDC nonce.
 String _generateNonce([int length = 32]) {
   const chars =
       'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._';
@@ -38,11 +28,6 @@ String _sha256Hex(String input) =>
     sha256.convert(utf8.encode(input)).toString();
 
 abstract interface class SocialAuthDataSource {
-  /// Runs the provider flow + Firebase sign-in, returning the Firebase ID
-  /// token to forward to our backend.
-  ///
-  /// Throws [CancelledByUserException] if the user dismisses the dialog,
-  /// or [AuthException] on any other provider/Firebase error.
   Future<String> obtainToken(SocialProvider provider);
 
   Future<void> signOut();
@@ -56,8 +41,6 @@ class SocialAuthDataSourceImpl implements SocialAuthDataSource {
 
   @override
   Future<String> obtainToken(SocialProvider provider) async {
-    // TEMPORARY: on web the native social SDKs aren't wired up, so skip the
-    // provider flow entirely and use the prepared Firebase token instead.
     if (kIsWeb) {
       if (_webAuthToken.isEmpty) {
         throw const AuthException(
@@ -113,12 +96,7 @@ class SocialAuthDataSourceImpl implements SocialAuthDataSource {
     }
   }
 
-  /// Uses the Facebook native SDK (required by Facebook's TOS on iOS — the
-  /// generic Firebase OAuth provider is rejected). The FB access token is
-  /// exchanged for a Firebase credential.
   Future<String> _signInWithFacebook() async {
-    // Only public_profile by default — `email` needs the permission enabled in
-    // the Facebook app console, otherwise it errors with "invalid scopes: email".
     final result = await FacebookAuth.instance.login(
       permissions: const ['public_profile'],
     );
@@ -152,9 +130,6 @@ class SocialAuthDataSourceImpl implements SocialAuthDataSource {
     }
   }
 
-  /// Native LINE app login: the LINE SDK opens the LINE app (or its web
-  /// fallback) and returns a LINE OIDC ID token, which we exchange for a
-  /// Firebase credential against the `oidc.line` provider — no web redirect.
   Future<String> _signInWithLine() async {
     try {
       if (!_lineInitialized) {
@@ -162,9 +137,6 @@ class SocialAuthDataSourceImpl implements SocialAuthDataSource {
         _lineInitialized = true;
       }
 
-      // OIDC nonce (Apple-style): send sha256(rawNonce) to LINE so it embeds
-      // it in the id_token; hand the rawNonce to Firebase, which hashes and
-      // compares. Firebase's OIDC provider requires this.
       final rawNonce = _generateNonce();
       final result = await LineSDK.instance.login(
         scopes: const ['profile', 'openid'],
@@ -189,7 +161,6 @@ class SocialAuthDataSourceImpl implements SocialAuthDataSource {
       }
       return firebaseIdToken;
     } on PlatformException catch (e) {
-      // LINE SDK throws this on user-cancel (code/message varies by platform).
       final detail = '${e.code} ${e.message}'.toLowerCase();
       if (detail.contains('cancel')) throw const CancelledByUserException();
       throw AuthException('LINE sign-in failed: ${e.code}');

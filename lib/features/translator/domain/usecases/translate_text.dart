@@ -1,8 +1,6 @@
 import 'package:novel_translator_mobile/features/translator/domain/entities/translation_language.dart';
 import 'package:novel_translator_mobile/features/translator/domain/repositories/translator_repository.dart';
 
-/// Translates a single piece of text. Defaults to Japanese → Thai, the primary
-/// flow for this app, but stays generic for reuse.
 class TranslateText {
   const TranslateText(this.repository);
 

@@ -23,10 +23,7 @@ class Novel {
   final String novelCoverUrl;
   final List<String> tags;
 
-  /// Source language code of the novel (e.g. 'ja', 'ko', 'zh') as returned by
-  /// the API. Drives which on-device model is used when translating to Thai.
   final String language;
 
-  /// Short synopsis shown under the genre/tags row.
   final String summary;
 }

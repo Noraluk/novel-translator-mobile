@@ -9,8 +9,6 @@ import 'package:novel_translator_mobile/shared/widgets/main_shell.dart';
 
 import 'app_routes.dart';
 
-/// App-wide [GoRouter], exposed as a provider so routes can react to auth /
-/// other Riverpod state as the app grows.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.onboarding,

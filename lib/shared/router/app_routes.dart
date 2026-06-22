@@ -1,4 +1,3 @@
-/// Route paths + names. Centralized so screens/widgets never hardcode strings.
 class AppRoutes {
   const AppRoutes._();
 

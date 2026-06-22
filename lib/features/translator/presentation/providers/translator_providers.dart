@@ -27,15 +27,10 @@ final prepareTranslationModelsProvider = Provider<PrepareTranslationModels>(
   (ref) => PrepareTranslationModels(ref.watch(translatorRepositoryProvider)),
 );
 
-/// Resolves once the Japanese + Thai on-device models are downloaded and the
-/// translator is ready to use. The first run may take a while (downloads
-/// ~30 MB per language); subsequent runs resolve instantly.
 final translationModelsReadyProvider = FutureProvider<void>(
   (ref) => ref.watch(prepareTranslationModelsProvider)(),
 );
 
-/// UI toggle: whether lists (e.g. browse titles) should render Japanese text
-/// translated to Thai. Off by default.
 class TranslateTitlesNotifier extends Notifier<bool> {
   @override
   bool build() => false;
@@ -49,9 +44,6 @@ final translateTitlesProvider =
       TranslateTitlesNotifier.new,
     );
 
-/// Resolves once the model for [from] (and Thai) is downloaded. A family so
-/// concurrent callers for the same source language share one download instead
-/// of each kicking off its own.
 final modelsReadyForProvider = FutureProvider.family<void, TranslationLanguage>(
   (ref, from) => ref.read(prepareTranslationModelsProvider)(
     from: from,
@@ -59,11 +51,6 @@ final modelsReadyForProvider = FutureProvider.family<void, TranslationLanguage>(
   ),
 );
 
-/// Translates a single string [({text, from})]→Thai, cached per unique
-/// (text, source-language) pair for the session — so a title that scrolls off
-/// and back doesn't re-translate, repeated strings share one result, and the
-/// same text in different source languages stays separate. Ensures the source
-/// model is downloaded first.
 typedef TranslationRequest = ({String text, TranslationLanguage from});
 
 final cachedTranslationProvider =

@@ -5,7 +5,6 @@ import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'core/constants/theme/app_fonts.dart';
 import 'shared/router/app_router.dart';
 
-/// Root widget: wires go_router into [MaterialApp.router].
 class App extends ConsumerWidget {
   const App({super.key});
 

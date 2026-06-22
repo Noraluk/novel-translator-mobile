@@ -9,8 +9,6 @@ abstract interface class AuthLocalDataSource {
   Future<void> clear();
 }
 
-/// Persists the session JSON in the platform secure store (Keychain on iOS,
-/// EncryptedSharedPreferences on Android).
 class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   AuthLocalDataSourceImpl({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();

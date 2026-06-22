@@ -31,12 +31,10 @@ class NovelRemoteDataSourceImpl implements NovelRemoteDataSource {
     }
   }
 
-  /// Maps [NovelQuery] to the wire query parameters, dropping anything null or
-  /// blank so the request only carries filters the caller actually set.
   Map<String, dynamic> _queryParams(NovelQuery q) {
     final params = <String, dynamic>{
       'page': q.page < 1 ? 1 : q.page,
-      'limit': q.limit.clamp(1, 100), // service caps page size at 100
+      'limit': q.limit.clamp(1, 100),
       'sort_by': q.sortBy?.wire,
       'sort_order': q.sortOrder?.wire,
       'genre': q.genre,

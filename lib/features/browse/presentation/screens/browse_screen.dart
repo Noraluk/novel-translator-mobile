@@ -11,7 +11,6 @@ import 'package:novel_translator_mobile/shared/widgets/app_bottom_nav.dart';
 import 'package:novel_translator_mobile/shared/widgets/app_screen.dart';
 import 'package:novel_translator_mobile/shared/widgets/translate_on_double_tap.dart';
 
-/// Groups an integer with thousands separators (e.g. 11301 -> "11,301").
 String _formatCount(int n) {
   final s = n.toString();
   final buffer = StringBuffer();
@@ -80,7 +79,6 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                 16,
                 16 + AppBottomNav.clearance,
               ),
-              // Double-tap anywhere in the list to toggle Japanese↔Thai.
               child: TranslateOnDoubleTap(
                 child: state.when(
                   loading: () =>

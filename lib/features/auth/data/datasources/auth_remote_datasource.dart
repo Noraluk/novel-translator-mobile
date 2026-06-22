@@ -21,7 +21,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final res = await _dio.post<Map<String, dynamic>>(
         ApiEndpoints.socialLogin,
         data: {
-          // Backend expects the real Firebase ID token in the "id_token" field.
           'id_token': providerToken,
         },
       );

@@ -21,8 +21,6 @@ class CancelledByUserException extends AppException {
   const CancelledByUserException() : super('Cancelled by user');
 }
 
-/// Raised when on-device translation fails — model download error,
-/// unsupported language, or a failure inside ML Kit.
 class TranslationException extends AppException {
   const TranslationException(super.message);
 }
