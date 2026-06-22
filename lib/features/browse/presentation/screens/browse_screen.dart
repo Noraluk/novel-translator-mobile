@@ -9,6 +9,7 @@ import 'package:novel_translator_mobile/features/browse/presentation/widgets/bro
 import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_search.dart';
 import 'package:novel_translator_mobile/shared/widgets/app_bottom_nav.dart';
 import 'package:novel_translator_mobile/shared/widgets/app_screen.dart';
+import 'package:novel_translator_mobile/shared/widgets/translate_on_double_tap.dart';
 
 /// Groups an integer with thousands separators (e.g. 11301 -> "11,301").
 String _formatCount(int n) {
@@ -79,17 +80,20 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                 16,
                 16 + AppBottomNav.clearance,
               ),
-              child: state.when(
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
-                error: (error, _) => _ErrorView(
-                  message: '$error',
-                  onRetry: controller.refresh,
-                ),
-                data: (page) => BrowseList(
-                  novels: page.items,
-                  hasMore: page.page.hasNext,
-                  onEndReached: controller.loadMore,
+              // Double-tap anywhere in the list to toggle Japanese↔Thai.
+              child: TranslateOnDoubleTap(
+                child: state.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (error, _) => _ErrorView(
+                    message: '$error',
+                    onRetry: controller.refresh,
+                  ),
+                  data: (page) => BrowseList(
+                    novels: page.items,
+                    hasMore: page.page.hasNext,
+                    onEndReached: controller.loadMore,
+                  ),
                 ),
               ),
             ),

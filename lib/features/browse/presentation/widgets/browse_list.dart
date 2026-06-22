@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel.dart';
+import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
+import 'package:novel_translator_mobile/shared/widgets/translated_summary_dialog.dart';
 
 /// Cover palette — picked deterministically per novel so a given title always
 /// renders the same colour/icon across rebuilds.
@@ -17,6 +19,22 @@ const List<(Color, IconData)> _covers = [
 /// (e.g. "Hoshikawa" -> "Hoshi...").
 String _short(String s, [int max = 5]) =>
     s.length > max ? '${s.substring(0, max)}...' : s;
+
+// Title is capped to two lines tall but scrolls vertically to reveal the rest,
+// so long titles stay readable without growing the card.
+const double _titleFontSize = 14;
+const double _titleHeightFactor = 1.3;
+const TextStyle _titleStyle = TextStyle(
+  fontSize: _titleFontSize,
+  height: _titleHeightFactor,
+  fontWeight: FontWeight.bold,
+  color: Colors.black87,
+);
+const double _titleMaxHeight = _titleFontSize * _titleHeightFactor * 2;
+
+// Fixed height of the card's cover + content column. Sized to fit title (2
+// lines) + author + genre/tags + summary + status row.
+const double _cardContentHeight = 156;
 
 String _compact(int n) {
   if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
@@ -132,7 +150,7 @@ class _BrowseCardState extends State<_BrowseCard> {
         children: [
           Container(
             width: 84,
-            height: 128,
+            height: _cardContentHeight,
             decoration: BoxDecoration(
               color: coverColor,
               borderRadius: BorderRadius.circular(12),
@@ -151,7 +169,7 @@ class _BrowseCardState extends State<_BrowseCard> {
                 : Image.network(
                     novel.novelCoverUrl,
                     width: 84,
-                    height: 128,
+                    height: _cardContentHeight,
                     fit: BoxFit.cover,
                     // While downloading, keep the coloured box (no flicker).
                     loadingBuilder: (context, child, progress) =>
@@ -167,7 +185,7 @@ class _BrowseCardState extends State<_BrowseCard> {
           const SizedBox(width: 14),
           Expanded(
             child: SizedBox(
-              height: 128,
+              height: _cardContentHeight,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -179,13 +197,16 @@ class _BrowseCardState extends State<_BrowseCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Text(
-                            novel.novelTitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxHeight: _titleMaxHeight,
+                            ),
+                            child: SingleChildScrollView(
+                              child: TranslatableText(
+                                novel.novelTitle,
+                                sourceLanguage: novel.language,
+                                style: _titleStyle,
+                              ),
                             ),
                           ),
                         ),
@@ -219,17 +240,50 @@ class _BrowseCardState extends State<_BrowseCard> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final tag in novel.tags) ...[
-                            _TagChip(label: tag),
-                            const SizedBox(width: 6),
-                          ],
-                        ],
-                      ),
+                    Row(
+                      children: [
+                        // Genre stays fixed on the left — only tags scroll.
+                        _GenreChip(label: novel.genre),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final tag in novel.tags) ...[
+                                  _TagChip(
+                                    label: tag,
+                                    sourceLanguage: novel.language,
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
+                    if (novel.summary.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      // Tap to read the full synopsis translated to Thai.
+                      GestureDetector(
+                        onTap: () => showTranslatedSummary(
+                          context,
+                          text: novel.summary,
+                          sourceLanguage: novel.language,
+                        ),
+                        child: TranslatableText(
+                          novel.summary,
+                          sourceLanguage: novel.language,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: AppFontSizes.caption,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -263,9 +317,10 @@ class _BrowseCardState extends State<_BrowseCard> {
 }
 
 class _TagChip extends StatelessWidget {
-  const _TagChip({required this.label});
+  const _TagChip({required this.label, this.sourceLanguage});
 
   final String label;
+  final String? sourceLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -275,12 +330,41 @@ class _TagChip extends StatelessWidget {
         color: AppColors.sage.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(8),
       ),
+      child: TranslatableText(
+        label,
+        sourceLanguage: sourceLanguage,
+        style: const TextStyle(
+          fontSize: AppFontSizes.subText,
+          fontWeight: FontWeight.w600,
+          color: AppColors.deepgreen,
+        ),
+      ),
+    );
+  }
+}
+
+/// Genre pill — orange, fixed at the left of the tags row.
+class _GenreChip extends StatelessWidget {
+  const _GenreChip({required this.label});
+
+  final String label;
+
+  static const Color _orange = Color(0xFFE07B2E);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: _orange.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Text(
         label,
         style: const TextStyle(
           fontSize: AppFontSizes.subText,
           fontWeight: FontWeight.w600,
-          color: AppColors.deepgreen,
+          color: _orange,
         ),
       ),
     );

@@ -19,6 +19,8 @@ abstract class NovelModel with _$NovelModel {
     @JsonKey(name: 'character_count') required int characterCount,
     @JsonKey(name: 'novel_cover_url') required String novelCoverUrl,
     @Default(<String>[]) List<String> tags,
+    @Default('') String language,
+    @Default('') String summary,
   }) = _NovelModel;
 
   factory NovelModel.fromJson(Map<String, dynamic> json) =>
@@ -34,5 +36,7 @@ abstract class NovelModel with _$NovelModel {
     characterCount: characterCount,
     novelCoverUrl: novelCoverUrl,
     tags: tags,
+    language: language,
+    summary: summary,
   );
 }
