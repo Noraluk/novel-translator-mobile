@@ -12,3 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Exception: the shared DEBUG keystore is intentionally committed so the signing
+# SHA-1 stays stable across machines (social-login fingerprints registered once).
+# This is NOT a release key and holds no secrets.
+!app/dev.keystore

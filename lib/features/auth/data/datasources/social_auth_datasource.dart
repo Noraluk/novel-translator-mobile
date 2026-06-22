@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:flutter_line_sdk/flutter_line_sdk.dart';
@@ -80,25 +80,33 @@ class SocialAuthDataSourceImpl implements SocialAuthDataSource {
 
   Future<String> _signInWithGoogle() async {
     try {
+      debugPrint('[google] serverClientId set? ${_googleServerClientId.isNotEmpty}');
       if (!_googleInitialized) {
+        debugPrint('[google] initialize...');
         await GoogleSignIn.instance.initialize(
           serverClientId: _googleServerClientId,
         );
         _googleInitialized = true;
       }
 
+      debugPrint('[google] authenticate (account picker)...');
       final account = await GoogleSignIn.instance.authenticate();
+      debugPrint('[google] picked: ${account.email}');
       final googleIdToken = account.authentication.idToken;
+      debugPrint('[google] got google idToken? ${googleIdToken != null}');
       if (googleIdToken == null) {
         throw const AuthException('Google did not return an ID token');
       }
 
       final credential = GoogleAuthProvider.credential(idToken: googleIdToken);
+      debugPrint('[google] firebase signInWithCredential...');
       final userCred = await FirebaseAuth.instance.signInWithCredential(
         credential,
       );
+      debugPrint('[google] firebase uid: ${userCred.user?.uid}');
 
       final firebaseIdToken = await userCred.user?.getIdToken();
+      debugPrint('[google] got firebase idToken? ${firebaseIdToken != null}');
       if (firebaseIdToken == null) {
         throw const AuthException('Firebase did not return an ID token');
       }

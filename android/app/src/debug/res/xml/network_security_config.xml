@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEBUG ONLY. Allows cleartext (http://) so the app can reach a local dev
+     backend (10.0.2.2 from the emulator, or a LAN IP from a real device).
+     Release builds do NOT include this overlay, so they stay https-only. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

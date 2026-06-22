@@ -65,5 +65,8 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Allow the app to detect/open the LINE app for native LINE login
+             (required on Android 11+; otherwise it silently falls back to web). -->
+        <package android:name="jp.naver.line.android"/>
     </queries>
 </manifest>

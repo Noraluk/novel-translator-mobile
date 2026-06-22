@@ -1,79 +1,93 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
+import 'package:novel_translator_mobile/features/novel/domain/entities/novel.dart';
 
-class _BrowseNovel {
-  const _BrowseNovel({
-    required this.title,
-    required this.author,
-    required this.source,
-    required this.tags,
-    required this.ongoing,
-    required this.rating,
-    required this.views,
-    required this.color,
-    required this.icon,
-  });
+/// Cover palette — picked deterministically per novel so a given title always
+/// renders the same colour/icon across rebuilds.
+const List<(Color, IconData)> _covers = [
+  (Color(0xFFB9DCF0), Icons.auto_awesome),
+  (AppColors.deepgreen, Icons.change_history_rounded),
+  (AppColors.sage, Icons.brightness_1_outlined),
+  (Color(0xFFE6B84B), Icons.bolt_rounded),
+  (Color(0xFF8B7BC7), Icons.bubble_chart_outlined),
+];
 
-  final String title;
-  final String author;
-  final String source;
-  final List<String> tags;
-  final bool ongoing;
-  final double rating;
-  final String views;
-  final Color color;
-  final IconData icon;
+/// Truncates [s] to [max] chars, appending an ellipsis when it overflows
+/// (e.g. "Hoshikawa" -> "Hoshi...").
+String _short(String s, [int max = 5]) =>
+    s.length > max ? '${s.substring(0, max)}...' : s;
+
+String _compact(int n) {
+  if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+  if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
+  return '$n';
 }
 
-class BrowseList extends ConsumerWidget {
-  const BrowseList({super.key});
+class BrowseList extends StatefulWidget {
+  const BrowseList({
+    super.key,
+    required this.novels,
+    this.onEndReached,
+    this.hasMore = false,
+  });
 
-  static const List<_BrowseNovel> _novels = [
-    _BrowseNovel(
-      title:
-          "The Archmage's Revenge sssssssssssssssssssssssssssssssssssssssssss",
-      author: 'Mira Voss',
-      source: 'RoyalRoad',
-      tags: ['Action', 'Fantasy', 'Romance'],
-      ongoing: true,
-      rating: 4.7,
-      views: '512K',
-      color: Color(0xFFB9DCF0),
-      icon: Icons.auto_awesome,
-    ),
-    _BrowseNovel(
-      title: 'Demon King Reborn',
-      author: 'Akira Sato',
-      source: 'Syosetu',
-      tags: ['Action', 'Dark Fantasy'],
-      ongoing: false,
-      rating: 4.9,
-      views: '1.8M',
-      color: AppColors.deepgreen,
-      icon: Icons.change_history_rounded,
-    ),
-    _BrowseNovel(
-      title: "The Manipulator's Daughter",
-      author: 'Hoshikawa Renji',
-      source: 'Kakuyomu',
-      tags: ['Romance', 'Fantasy', 'Isekai'],
-      ongoing: true,
-      rating: 4.8,
-      views: '842K',
-      color: AppColors.sage,
-      icon: Icons.brightness_1_outlined,
-    ),
-  ];
+  final List<Novel> novels;
+  final VoidCallback? onEndReached;
+  final bool hasMore;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<BrowseList> createState() => _BrowseListState();
+}
+
+class _BrowseListState extends State<BrowseList> {
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!widget.hasMore) return;
+    final pos = _scroll.position;
+    if (pos.pixels >= pos.maxScrollExtent - 320) {
+      widget.onEndReached?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.novels.isEmpty) {
+      return const Center(
+        child: Text(
+          'No novels found',
+          style: TextStyle(color: AppColors.muted),
+        ),
+      );
+    }
+
     return ListView.separated(
+      controller: _scroll,
       padding: EdgeInsets.zero,
-      itemCount: _novels.length,
+      itemCount: widget.novels.length + (widget.hasMore ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 14),
-      itemBuilder: (context, index) => _BrowseCard(novel: _novels[index]),
+      itemBuilder: (context, index) {
+        if (index >= widget.novels.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return _BrowseCard(novel: widget.novels[index]);
+      },
     );
   }
 }
@@ -81,7 +95,7 @@ class BrowseList extends ConsumerWidget {
 class _BrowseCard extends StatefulWidget {
   const _BrowseCard({required this.novel});
 
-  final _BrowseNovel novel;
+  final Novel novel;
 
   @override
   State<_BrowseCard> createState() => _BrowseCardState();
@@ -93,7 +107,10 @@ class _BrowseCardState extends State<_BrowseCard> {
   @override
   Widget build(BuildContext context) {
     final novel = widget.novel;
-    final bool darkCover = novel.color.computeLuminance() < 0.5;
+    final (coverColor, coverIcon) =
+        _covers[novel.novelId.hashCode.abs() % _covers.length];
+    final bool ongoing = novel.novelStatus.toLowerCase() == 'ongoing';
+    final bool darkCover = coverColor.computeLuminance() < 0.5;
     final Color iconColor = (darkCover ? Colors.white : Colors.black)
         .withValues(alpha: 0.18);
 
@@ -110,115 +127,136 @@ class _BrowseCardState extends State<_BrowseCard> {
         ],
       ),
       padding: const EdgeInsets.all(14),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              width: 84,
-              constraints: const BoxConstraints(minHeight: 116),
-              decoration: BoxDecoration(
-                color: novel.color,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color.fromARGB(25, 0, 0, 0),
-                    blurRadius: 8,
-                    offset: Offset(6, 7),
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: Icon(novel.icon, size: 48, color: iconColor),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 84,
+            height: 128,
+            decoration: BoxDecoration(
+              color: coverColor,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color.fromARGB(25, 0, 0, 0),
+                  blurRadius: 8,
+                  offset: Offset(6, 7),
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
+            alignment: Alignment.center,
+            clipBehavior: Clip.antiAlias,
+            child: novel.novelCoverUrl.isEmpty
+                ? Icon(coverIcon, size: 48, color: iconColor)
+                : Image.network(
+                    novel.novelCoverUrl,
+                    width: 84,
+                    height: 128,
+                    fit: BoxFit.cover,
+                    // While downloading, keep the coloured box (no flicker).
+                    loadingBuilder: (context, child, progress) =>
+                        progress == null
+                        ? child
+                        : Icon(coverIcon, size: 48, color: iconColor),
+                    // CDN blocked (CORS on web) / 404 / offline -> fall back
+                    // to the coloured box + icon instead of throwing.
+                    errorBuilder: (context, _, _) =>
+                        Icon(coverIcon, size: 48, color: iconColor),
+                  ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: SizedBox(
+              height: 128,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          novel.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
+                  Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            novel.novelTitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          _isFav
-                              ? Icons.favorite
-                              : Icons.favorite_border_rounded,
-                          size: 20,
-                          color: const Color(0xFFE38B98),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          style: IconButton.styleFrom(
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            minimumSize: Size.zero,
+                            padding: EdgeInsets.zero,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            _isFav
+                                ? Icons.favorite
+                                : Icons.favorite_border_rounded,
+                            size: 20,
+                            color: const Color(0xFFE38B98),
+                          ),
+                          onPressed: () => setState(() => _isFav = !_isFav),
                         ),
-                        onPressed: () {
-                          setState(() => _isFav = !_isFav);
-                        },
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_short(novel.novelAuthor)}  ·  ${novel.novelSource}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: AppFontSizes.caption,
+                        color: AppColors.muted,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${novel.author}  ·  ${novel.source}',
-                    style: const TextStyle(
-                      fontSize: AppFontSizes.caption,
+                    ),
+                    const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final tag in novel.tags) ...[
+                            _TagChip(label: tag),
+                            const SizedBox(width: 6),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _StatusLabel(ongoing: ongoing),
+                    const Spacer(),
+                    const Icon(
+                      Icons.menu_book_rounded,
+                      size: 15,
                       color: AppColors.muted,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final tag in novel.tags) _TagChip(label: tag),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      _StatusLabel(ongoing: novel.ongoing),
-                      const Spacer(),
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 16,
-                        color: Color(0xFFE6B84B),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${_compact(novel.characterCount)} chars',
+                      style: const TextStyle(
+                        fontSize: AppFontSizes.caption,
+                        color: AppColors.muted,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        novel.rating.toStringAsFixed(1),
-                        style: const TextStyle(
-                          fontSize: AppFontSizes.caption,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      Text(
-                        '  ${novel.views}',
-                        style: const TextStyle(
-                          fontSize: AppFontSizes.caption,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
+                    ),
+                  ],
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
