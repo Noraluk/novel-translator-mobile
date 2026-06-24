@@ -22,10 +22,7 @@ class AppScreen extends StatelessWidget {
       backgroundColor: backgroundColor,
       body: SafeArea(
         child: scrollable
-            ? SingleChildScrollView(
-                padding: padding,
-                child: child,
-              )
+            ? SingleChildScrollView(padding: padding, child: child)
             : Padding(padding: padding, child: child),
       ),
     );

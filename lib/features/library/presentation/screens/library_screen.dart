@@ -7,8 +7,6 @@ class LibraryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScreen(
-      child: Center(child: Text('Library')),
-    );
+    return const AppScreen(child: Center(child: Text('Library')));
   }
 }

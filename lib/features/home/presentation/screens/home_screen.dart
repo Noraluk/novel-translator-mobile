@@ -22,7 +22,12 @@ class HomeScreen extends ConsumerWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + AppBottomNav.clearance),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                16 + AppBottomNav.clearance,
+              ),
               child: Column(
                 children: [
                   ContinueReading(),

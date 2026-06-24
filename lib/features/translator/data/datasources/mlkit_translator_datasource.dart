@@ -13,11 +13,10 @@ class MlKitTranslatorDataSource {
   Future<void> downloadModel(
     TranslationLanguage language, {
     bool requireWifi = true,
-  }) =>
-      _modelManager.downloadModel(
-        _toMlKit(language).bcpCode,
-        isWifiRequired: requireWifi,
-      );
+  }) => _modelManager.downloadModel(
+    _toMlKit(language).bcpCode,
+    isWifiRequired: requireWifi,
+  );
 
   Future<void> deleteModel(TranslationLanguage language) =>
       _modelManager.deleteModel(_toMlKit(language).bcpCode);
@@ -26,8 +25,7 @@ class MlKitTranslatorDataSource {
     String text, {
     required TranslationLanguage from,
     required TranslationLanguage to,
-  }) =>
-      _translatorFor(from, to).translateText(text);
+  }) => _translatorFor(from, to).translateText(text);
 
   OnDeviceTranslator _translatorFor(
     TranslationLanguage from,
@@ -47,7 +45,8 @@ class MlKitTranslatorDataSource {
     _translators.clear();
   }
 
-  TranslateLanguage _toMlKit(TranslationLanguage language) => switch (language) {
+  TranslateLanguage _toMlKit(TranslationLanguage language) =>
+      switch (language) {
         TranslationLanguage.japanese => TranslateLanguage.japanese,
         TranslationLanguage.korean => TranslateLanguage.korean,
         TranslationLanguage.chinese => TranslateLanguage.chinese,

@@ -20,9 +20,7 @@ Future<void> showTranslatedSummary(
         backgroundColor: Colors.white,
         elevation: 12,
         insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
@@ -47,11 +45,11 @@ Future<void> showTranslatedSummary(
 }
 
 String _sourceLabel(TranslationLanguage l) => switch (l) {
-      TranslationLanguage.japanese => 'ญี่ปุ่น',
-      TranslationLanguage.korean => 'เกาหลี',
-      TranslationLanguage.chinese => 'จีน',
-      TranslationLanguage.thai => 'ไทย',
-    };
+  TranslationLanguage.japanese => 'ญี่ปุ่น',
+  TranslationLanguage.korean => 'เกาหลี',
+  TranslationLanguage.chinese => 'จีน',
+  TranslationLanguage.thai => 'ไทย',
+};
 
 class _Header extends StatelessWidget {
   const _Header({required this.from, required this.onClose});
@@ -133,13 +131,13 @@ class _TranslatedSummaryView extends ConsumerWidget {
       return Text(text, style: _bodyStyle);
     }
 
-    return ref.watch(cachedTranslationProvider((text: text, from: from))).when(
+    return ref
+        .watch(cachedTranslationProvider((text: text, from: from)))
+        .when(
           data: (thai) => Text(thai.isEmpty ? text : thai, style: _bodyStyle),
           loading: () => const _LoadingState(),
-          error: (_, _) => Text(
-            text,
-            style: _bodyStyle.copyWith(color: AppColors.muted),
-          ),
+          error: (_, _) =>
+              Text(text, style: _bodyStyle.copyWith(color: AppColors.muted)),
         );
   }
 }
@@ -165,7 +163,10 @@ class _LoadingState extends StatelessWidget {
           SizedBox(width: 12),
           Text(
             'กำลังแปลเป็นไทย…',
-            style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: AppColors.muted,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

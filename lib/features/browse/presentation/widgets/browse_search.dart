@@ -8,11 +8,13 @@ class BrowseSearch extends StatelessWidget {
     this.controller,
     this.onChanged,
     this.onFilter,
+    this.activeFilterCount = 0,
   });
 
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onFilter;
+  final int activeFilterCount;
 
   static const Color border = Color(0xFFE6E3D6);
 
@@ -48,7 +50,7 @@ class BrowseSearch extends StatelessWidget {
                     decoration: const InputDecoration(
                       isCollapsed: true,
                       border: InputBorder.none,
-                      hintText: 'Search title, author or tag...',
+                      hintText: 'Search title',
                       hintStyle: TextStyle(
                         color: AppColors.muted,
                         fontSize: AppFontSizes.displaySubheading,
@@ -61,32 +63,67 @@ class BrowseSearch extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        _FilterButton(onTap: onFilter),
+        _FilterButton(onTap: onFilter, count: activeFilterCount),
       ],
     );
   }
 }
 
 class _FilterButton extends StatelessWidget {
-  const _FilterButton({this.onTap});
+  const _FilterButton({this.onTap, this.count = 0});
 
   final VoidCallback? onTap;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        height: 52,
-        width: 52,
-        decoration: BoxDecoration(
-          color: Colors.white,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: BrowseSearch.border),
+          child: Container(
+            height: 52,
+            width: 52,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: BrowseSearch.border),
+            ),
+            child: const Icon(
+              Icons.tune_rounded,
+              size: 22,
+              color: Colors.black87,
+            ),
+          ),
         ),
-        child: const Icon(Icons.tune_rounded, size: 22, color: Colors.black87),
-      ),
+        if (count > 0)
+          Positioned(
+            top: -5,
+            right: -5,
+            child: IgnorePointer(
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  color: AppColors.sage,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$count',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: AppFontSizes.badge,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

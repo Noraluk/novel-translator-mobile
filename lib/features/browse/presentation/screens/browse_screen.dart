@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
+import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_filter_sheet.dart';
 import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
+import 'package:novel_translator_mobile/features/novel/domain/entities/novel_query.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_list.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_result_bar.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_search.dart';
@@ -19,6 +21,15 @@ String _formatCount(int n) {
     buffer.write(s[i]);
   }
   return buffer.toString();
+}
+
+int _activeFilterCount(NovelQuery q) {
+  var count = 0;
+  if (q.genre != null) count++;
+  if (q.novelStatus != null) count++;
+  if (q.source != null) count++;
+  if (q.characterCountStart != null || q.characterCountEnd != null) count++;
+  return count;
 }
 
 class BrowseScreen extends ConsumerStatefulWidget {
@@ -48,6 +59,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(browseControllerProvider);
     final controller = ref.read(browseControllerProvider.notifier);
+    final filterCount = _activeFilterCount(controller.query);
 
     return AppScreen(
       padding: EdgeInsets.zero,
@@ -59,12 +71,29 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BrowseSearch(onChanged: _onSearchChanged),
+                BrowseSearch(
+                  onChanged: _onSearchChanged,
+                  onFilter: () => BrowseFilterSheet.show(context),
+                  activeFilterCount: filterCount,
+                ),
                 const SizedBox(height: 16),
                 BrowseResultBar(
                   count: state.maybeWhen(
                     data: (page) => _formatCount(page.page.total),
-                    orElse: () => '—',
+                    orElse: () => '',
+                  ),
+                  sortBy: controller.query.sortBy,
+                  sortOrder: controller.query.sortOrder,
+                  onSortSelected: (by) => controller.setSort(
+                    by,
+                    controller.query.sortOrder ?? NovelSortOrder.desc,
+                  ),
+                  onToggleOrder: () => controller.setSort(
+                    controller.query.sortBy,
+                    (controller.query.sortOrder ?? NovelSortOrder.desc) ==
+                            NovelSortOrder.asc
+                        ? NovelSortOrder.desc
+                        : NovelSortOrder.asc,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -77,7 +106,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                 16,
                 0,
                 16,
-                16 + AppBottomNav.clearance,
+                AppBottomNav.clearance - 20,
               ),
               child: TranslateOnDoubleTap(
                 child: state.when(

@@ -11,6 +11,8 @@ class Novel {
     required this.tags,
     required this.language,
     required this.summary,
+    required this.knownChapterCount,
+    required this.lastUpdatedAt,
   });
 
   final String novelId;
@@ -22,8 +24,8 @@ class Novel {
   final int characterCount;
   final String novelCoverUrl;
   final List<String> tags;
-
   final String language;
-
   final String summary;
+  final int knownChapterCount;
+  final String lastUpdatedAt;
 }

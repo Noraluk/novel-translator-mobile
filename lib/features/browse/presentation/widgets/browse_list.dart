@@ -34,6 +34,37 @@ String _compact(int n) {
   return '$n';
 }
 
+/// Compact "updated X ago" from `Novel.lastUpdatedAt`.
+String _updatedAgo(String lastUpdatedAt) {
+  final updatedAt = _parseLastUpdatedAt(lastUpdatedAt);
+  if (updatedAt == null) return '';
+
+  final now = DateTime.now();
+  final d = now.isBefore(updatedAt) ? Duration.zero : now.difference(updatedAt);
+  final String when;
+  if (d.inDays >= 365) {
+    when = '${(d.inDays / 365).floor()}y';
+  } else if (d.inDays >= 30) {
+    when = '${(d.inDays / 30).floor()}mo';
+  } else if (d.inDays >= 1) {
+    final hours = d.inHours.remainder(24);
+    when = hours > 0 ? '${d.inDays}d ${hours}h' : '${d.inDays}d';
+  } else if (d.inHours >= 1) {
+    when = '${d.inHours}h';
+  } else if (d.inMinutes >= 1) {
+    when = '${d.inMinutes}m';
+  } else {
+    when = 'now';
+  }
+  return when;
+}
+
+DateTime? _parseLastUpdatedAt(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return null;
+  return DateTime.tryParse(trimmed);
+}
+
 class BrowseList extends StatefulWidget {
   const BrowseList({
     super.key,
@@ -123,6 +154,7 @@ class _BrowseCardState extends State<_BrowseCard> {
     final bool darkCover = coverColor.computeLuminance() < 0.5;
     final Color iconColor = (darkCover ? Colors.white : Colors.black)
         .withValues(alpha: 0.18);
+    final updated = _updatedAgo(novel.lastUpdatedAt);
 
     return Container(
       decoration: BoxDecoration(
@@ -140,36 +172,47 @@ class _BrowseCardState extends State<_BrowseCard> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 84,
-            height: _cardContentHeight,
-            decoration: BoxDecoration(
-              color: coverColor,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color.fromARGB(25, 0, 0, 0),
-                  blurRadius: 8,
-                  offset: Offset(6, 7),
+          Stack(
+            children: [
+              Container(
+                width: 84,
+                height: _cardContentHeight,
+                decoration: BoxDecoration(
+                  color: coverColor,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color.fromARGB(25, 0, 0, 0),
+                      blurRadius: 8,
+                      offset: Offset(6, 7),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            alignment: Alignment.center,
-            clipBehavior: Clip.antiAlias,
-            child: novel.novelCoverUrl.isEmpty
-                ? Icon(coverIcon, size: 48, color: iconColor)
-                : Image.network(
-                    novel.novelCoverUrl,
-                    width: 84,
-                    height: _cardContentHeight,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progress) =>
-                        progress == null
-                        ? child
-                        : Icon(coverIcon, size: 48, color: iconColor),
-                    errorBuilder: (context, _, _) =>
-                        Icon(coverIcon, size: 48, color: iconColor),
-                  ),
+                alignment: Alignment.center,
+                clipBehavior: Clip.antiAlias,
+                child: novel.novelCoverUrl.isEmpty
+                    ? Icon(coverIcon, size: 48, color: iconColor)
+                    : Image.network(
+                        novel.novelCoverUrl,
+                        width: 84,
+                        height: _cardContentHeight,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, progress) =>
+                            progress == null
+                            ? child
+                            : Icon(coverIcon, size: 48, color: iconColor),
+                        errorBuilder: (context, _, _) =>
+                            Icon(coverIcon, size: 48, color: iconColor),
+                      ),
+              ),
+              if (updated.isNotEmpty)
+                Positioned(
+                  left: 4,
+                  right: 4,
+                  bottom: 6,
+                  child: _UpdatedPill(label: updated),
+                ),
+            ],
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -180,120 +223,172 @@ class _BrowseCardState extends State<_BrowseCard> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxHeight: _titleMaxHeight,
-                            ),
-                            child: SingleChildScrollView(
-                              child: TranslatableText(
-                                novel.novelTitle,
-                                sourceLanguage: novel.language,
-                                style: _titleStyle,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxHeight: _titleMaxHeight,
+                              ),
+                              child: SingleChildScrollView(
+                                child: TranslatableText(
+                                  novel.novelTitle,
+                                  sourceLanguage: novel.language,
+                                  style: _titleStyle,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          style: IconButton.styleFrom(
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            minimumSize: Size.zero,
-                            padding: EdgeInsets.zero,
+                          const SizedBox(width: 8),
+                          IconButton(
+                            style: IconButton.styleFrom(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              minimumSize: Size.zero,
+                              padding: EdgeInsets.zero,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              _isFav
+                                  ? Icons.favorite
+                                  : Icons.favorite_border_rounded,
+                              size: 20,
+                              color: const Color(0xFFE38B98),
+                            ),
+                            onPressed: () => setState(() => _isFav = !_isFav),
                           ),
-                          visualDensity: VisualDensity.compact,
-                          icon: Icon(
-                            _isFav
-                                ? Icons.favorite
-                                : Icons.favorite_border_rounded,
-                            size: 20,
-                            color: const Color(0xFFE38B98),
-                          ),
-                          onPressed: () => setState(() => _isFav = !_isFav),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${_short(novel.novelAuthor)}  ·  ${novel.novelSource}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: AppFontSizes.caption,
-                        color: AppColors.muted,
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        _GenreChip(label: novel.genre),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final tag in novel.tags) ...[
-                                  _TagChip(
-                                    label: tag,
-                                    sourceLanguage: novel.language,
-                                  ),
-                                  const SizedBox(width: 6),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${_short(novel.novelAuthor)}  ·  ${novel.novelSource}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: AppFontSizes.caption,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _GenreChip(label: novel.genre),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final tag in novel.tags) ...[
+                                    _TagChip(
+                                      label: tag,
+                                      sourceLanguage: novel.language,
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
                                 ],
-                              ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (novel.summary.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        GestureDetector(
+                          onTap: () => showTranslatedSummary(
+                            context,
+                            text: novel.summary,
+                            sourceLanguage: novel.language,
+                          ),
+                          child: TranslatableText(
+                            novel.summary,
+                            sourceLanguage: novel.language,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              color: AppColors.muted,
                             ),
                           ),
                         ),
                       ],
-                    ),
-                    if (novel.summary.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      GestureDetector(
-                        onTap: () => showTranslatedSummary(
-                          context,
-                          text: novel.summary,
-                          sourceLanguage: novel.language,
-                        ),
-                        child: TranslatableText(
-                          novel.summary,
-                          sourceLanguage: novel.language,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: AppFontSizes.caption,
-                            color: AppColors.muted,
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _StatusLabel(ongoing: ongoing),
+                      Row(
+                        children: [
+                          Text(
+                            '${_compact(novel.knownChapterCount)} ch',
+                            style: const TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              color: AppColors.muted,
+                            ),
                           ),
-                        ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: Text(
+                              '|',
+                              style: const TextStyle(
+                                fontSize: AppFontSizes.caption,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${_compact(novel.characterCount)} chars',
+                            style: const TextStyle(
+                              fontSize: AppFontSizes.caption,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _StatusLabel(ongoing: ongoing),
-                    const Spacer(),
-                    const Icon(
-                      Icons.menu_book_rounded,
-                      size: 15,
-                      color: AppColors.muted,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${_compact(novel.characterCount)} chars',
-                      style: const TextStyle(
-                        fontSize: AppFontSizes.caption,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
                   ),
                 ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UpdatedPill extends StatelessWidget {
+  const _UpdatedPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.schedule_rounded, size: 10, color: Colors.white),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 8.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

@@ -10,9 +10,7 @@ class TranslatorController extends AsyncNotifier<String?> {
 
   Future<void> translate(String text) async {
     state = const AsyncLoading<String?>();
-    state = await AsyncValue.guard(
-      () => ref.read(translateTextProvider)(text),
-    );
+    state = await AsyncValue.guard(() => ref.read(translateTextProvider)(text));
   }
 
   void clear() => state = const AsyncData<String?>(null);

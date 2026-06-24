@@ -6,7 +6,14 @@ class ApiEndpoints {
     defaultValue: 'https://api.novel-translator.example.com',
   );
 
+  //-- auth --//
   static const String socialLogin = '/v1/auth/login/social';
 
+  //-- novel --//
   static const String novels = '/v1/novels';
+
+  //-- master data --//
+  static const String genres = '/v1/genres';
+  static const String novelSources = '/v1/novel-sources';
+  static const String novelStatuses = '/v1/novel-statuses';
 }

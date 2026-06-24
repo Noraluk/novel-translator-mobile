@@ -20,9 +20,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         ApiEndpoints.socialLogin,
-        data: {
-          'id_token': providerToken,
-        },
+        data: {'id_token': providerToken},
       );
       return AuthSessionModel.fromJson(res.data!);
     } on DioException catch (e) {

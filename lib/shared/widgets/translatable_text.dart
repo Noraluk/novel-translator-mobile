@@ -20,9 +20,9 @@ class TranslatableText extends ConsumerWidget {
   final TextOverflow? overflow;
 
   Widget _text(String value, {double opacity = 1}) => Opacity(
-        opacity: opacity,
-        child: Text(value, style: style, maxLines: maxLines, overflow: overflow),
-      );
+    opacity: opacity,
+    child: Text(value, style: style, maxLines: maxLines, overflow: overflow),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,7 +32,9 @@ class TranslatableText extends ConsumerWidget {
       return _text(text);
     }
 
-    return ref.watch(cachedTranslationProvider((text: text, from: from))).when(
+    return ref
+        .watch(cachedTranslationProvider((text: text, from: from)))
+        .when(
           data: (thai) => _text(thai.isEmpty ? text : thai),
           loading: () => _text(text, opacity: 0.4),
           error: (_, _) => _text(text),

@@ -121,7 +121,11 @@ class _TrendingCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              const Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B84B)),
+              const Icon(
+                Icons.star_rounded,
+                size: 16,
+                color: Color(0xFFE6B84B),
+              ),
               const SizedBox(width: 4),
               Text(
                 novel.rating.toStringAsFixed(1),

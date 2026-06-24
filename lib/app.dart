@@ -14,6 +14,7 @@ class App extends ConsumerWidget {
 
     return MaterialApp.router(
       title: 'Novel Translator',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.grey,

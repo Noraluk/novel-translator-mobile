@@ -7,8 +7,6 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScreen(
-      child: Center(child: Text('Profile')),
-    );
+    return const AppScreen(child: Center(child: Text('Profile')));
   }
 }

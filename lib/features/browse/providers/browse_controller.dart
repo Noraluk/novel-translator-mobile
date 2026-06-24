@@ -5,12 +5,13 @@ import 'package:novel_translator_mobile/features/novel/domain/entities/novel.dar
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel_query.dart';
 
 class BrowseController extends AsyncNotifier<Paginated<Novel>> {
-  NovelQuery _query = const NovelQuery();
+  NovelQuery _query = const NovelQuery(sortBy: NovelSortBy.lastUpdatedAt);
 
   NovelQuery get query => _query;
 
   @override
-  Future<Paginated<Novel>> build() => _fetch(const NovelQuery());
+  Future<Paginated<Novel>> build() =>
+      _fetch(const NovelQuery(sortBy: NovelSortBy.lastUpdatedAt));
 
   Future<Paginated<Novel>> _fetch(NovelQuery query) async {
     _query = query;
@@ -41,8 +42,9 @@ class BrowseController extends AsyncNotifier<Paginated<Novel>> {
   Future<void> setSource(String? source) =>
       applyQuery(_query.copyWith(source: source));
 
-  Future<void> setWordCountRange(int? start, int? end) =>
-      applyQuery(_query.copyWith(wordCountStart: start, wordCountEnd: end));
+  Future<void> setWordCountRange(int? start, int? end) => applyQuery(
+    _query.copyWith(characterCountStart: start, characterCountEnd: end),
+  );
 
   bool _loadingMore = false;
 

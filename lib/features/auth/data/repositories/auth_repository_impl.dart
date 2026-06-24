@@ -22,7 +22,9 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AuthSession> signInWithSocial(SocialProvider provider) async {
     final providerToken = await _social.obtainToken(provider);
 
-    final model = await _remote.exchangeSocialToken(providerToken: providerToken);
+    final model = await _remote.exchangeSocialToken(
+      providerToken: providerToken,
+    );
     await _local.save(model);
     return model.toEntity();
   }

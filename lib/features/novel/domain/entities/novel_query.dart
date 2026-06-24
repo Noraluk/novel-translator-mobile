@@ -32,8 +32,8 @@ abstract class NovelQuery with _$NovelQuery {
     String? genre,
     String? novelStatus,
     String? q,
-    int? wordCountStart,
-    int? wordCountEnd,
+    int? characterCountStart,
+    int? characterCountEnd,
     String? source,
   }) = _NovelQuery;
 }

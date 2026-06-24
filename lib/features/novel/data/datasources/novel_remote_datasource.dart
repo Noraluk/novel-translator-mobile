@@ -40,8 +40,8 @@ class NovelRemoteDataSourceImpl implements NovelRemoteDataSource {
       'genre': q.genre,
       'novel_status': q.novelStatus,
       'q': q.q,
-      'word_counting_start': q.wordCountStart,
-      'word_counting_end': q.wordCountEnd,
+      'character_count_start': q.characterCountStart,
+      'character_count_end': q.characterCountEnd,
       'source': q.source,
     };
     params.removeWhere(

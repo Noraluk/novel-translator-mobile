@@ -39,10 +39,9 @@ class TranslateTitlesNotifier extends Notifier<bool> {
   void toggle() => state = !state;
 }
 
-final translateTitlesProvider =
-    NotifierProvider<TranslateTitlesNotifier, bool>(
-      TranslateTitlesNotifier.new,
-    );
+final translateTitlesProvider = NotifierProvider<TranslateTitlesNotifier, bool>(
+  TranslateTitlesNotifier.new,
+);
 
 final modelsReadyForProvider = FutureProvider.family<void, TranslationLanguage>(
   (ref, from) => ref.read(prepareTranslationModelsProvider)(
