@@ -245,15 +245,98 @@ class _Chips extends StatelessWidget {
   final List<String> tags;
   final String lang;
 
+  static const int _maxVisible = 6;
+
   @override
   Widget build(BuildContext context) {
+    final visible = tags.length > _maxVisible
+        ? tags.sublist(0, _maxVisible)
+        : tags;
+    final hidden = tags.length - visible.length;
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         if (genre.isNotEmpty) _Chip(label: genre, primary: true),
-        for (final tag in tags) _Chip(label: tag, lang: lang),
+        for (final tag in visible) _Chip(label: tag, lang: lang),
+        if (hidden > 0)
+          _MoreChip(count: hidden, onTap: () => _showAllTags(context)),
       ],
+    );
+  }
+
+  void _showAllTags(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: double.infinity),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Tags',
+                style: TextStyle(
+                  fontSize: AppFontSizes.displaySection,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (genre.isNotEmpty) _Chip(label: genre, primary: true),
+                      for (final tag in tags) _Chip(label: tag, lang: lang),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreChip extends StatelessWidget {
+  const _MoreChip({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          '+$count',
+          style: const TextStyle(
+            fontSize: AppFontSizes.subText,
+            fontWeight: FontWeight.w700,
+            color: AppColors.muted,
+          ),
+        ),
+      ),
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:novel_translator_mobile/features/novel/domain/entities/novel_det
 import 'package:novel_translator_mobile/features/novel/presentation/providers/novel_detail_providers.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/widgets/episode_tile.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/widgets/novel_detail_header.dart';
+import 'package:novel_translator_mobile/features/novel/presentation/widgets/novel_detail_skeleton.dart';
 import 'package:novel_translator_mobile/shared/widgets/app_screen.dart';
 import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
 import 'package:novel_translator_mobile/shared/widgets/translate_on_double_tap.dart';
@@ -32,7 +33,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
 
   final _sheetController = DraggableScrollableController();
   ScrollController? _listScroll;
-  double _headerOpacity = 1;
+  final ValueNotifier<double> _headerOpacity = ValueNotifier<double>(1);
 
   final List<Episode> _episodes = [];
   PageInfo? _page;
@@ -49,17 +50,13 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
   @override
   void dispose() {
     _sheetController.dispose();
+    _headerOpacity.dispose();
     super.dispose();
   }
 
   void _onSheetExtent(double extent) {
-    final opacity = ((_maxSheet - extent) / (_maxSheet - _minSheet)).clamp(
-      0.0,
-      1.0,
-    );
-    if ((opacity - _headerOpacity).abs() > 0.01) {
-      setState(() => _headerOpacity = opacity);
-    }
+    _headerOpacity.value = ((_maxSheet - extent) / (_maxSheet - _minSheet))
+        .clamp(0.0, 1.0);
   }
 
   Future<void> _loadEpisodes({required int page}) async {
@@ -122,12 +119,46 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
   void _toggleSheet() {
     if (!_sheetController.isAttached) return;
     final mid = (_minSheet + _maxSheet) / 2;
-    final target = _sheetController.size <= mid ? _maxSheet : _minSheet;
+    _animateSheetTo(_sheetController.size <= mid ? _maxSheet : _minSheet);
+  }
+
+  void _animateSheetTo(double size) {
+    if (!_sheetController.isAttached) return;
     _sheetController.animateTo(
-      target,
-      duration: const Duration(milliseconds: 300),
+      size,
+      duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
     );
+  }
+
+  double _handleDownY = 0;
+  bool _handleDragged = false;
+
+  void _onHandlePointerDown(PointerDownEvent e) {
+    _handleDownY = e.position.dy;
+    _handleDragged = false;
+  }
+
+  void _onHandlePointerMove(PointerMoveEvent e) {
+    if (!_sheetController.isAttached) return;
+    if ((e.position.dy - _handleDownY).abs() > 6) _handleDragged = true;
+    if (!_handleDragged) return;
+    final height = MediaQuery.of(context).size.height;
+    final next = (_sheetController.size - e.delta.dy / height).clamp(
+      _minSheet,
+      _maxSheet,
+    );
+    _sheetController.jumpTo(next);
+  }
+
+  void _onHandlePointerUp(PointerUpEvent e) {
+    if (!_sheetController.isAttached) return;
+    if (!_handleDragged) {
+      _toggleSheet();
+      return;
+    }
+    final mid = (_minSheet + _maxSheet) / 2;
+    _animateSheetTo(_sheetController.size >= mid ? _maxSheet : _minSheet);
   }
 
   @override
@@ -141,7 +172,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
         child: SafeArea(
           bottom: false,
           child: detailAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const NovelDetailSkeleton(),
             error: (error, _) => _ErrorView(
               message: '$error',
               onRetry: () =>
@@ -164,10 +195,9 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: IgnorePointer(
-              ignoring: _headerOpacity < 0.05,
-              child: Opacity(
-                opacity: _headerOpacity,
+            child: ValueListenableBuilder<double>(
+              valueListenable: _headerOpacity,
+              child: RepaintBoundary(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -178,6 +208,10 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
                     ),
                   ],
                 ),
+              ),
+              builder: (context, opacity, child) => IgnorePointer(
+                ignoring: opacity < 0.05,
+                child: Opacity(opacity: opacity, child: child),
               ),
             ),
           ),
@@ -237,21 +271,38 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          GestureDetector(
+          Listener(
             behavior: HitTestBehavior.opaque,
-            onTap: _toggleSheet,
+            onPointerDown: _onHandlePointerDown,
+            onPointerMove: _onHandlePointerMove,
+            onPointerUp: _onHandlePointerUp,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 4),
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0x22000000),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                  padding: const EdgeInsets.only(top: 10, bottom: 2),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0x22000000),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      ValueListenableBuilder<double>(
+                        valueListenable: _headerOpacity,
+                        builder: (context, opacity, _) => Icon(
+                          opacity > 0.5
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          size: 20,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Padding(
@@ -291,11 +342,9 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
 
   Widget _buildEpisodesSliver() {
     if (_loadingEpisodes) {
-      return const SliverToBoxAdapter(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 40),
-          child: Center(child: CircularProgressIndicator()),
-        ),
+      return const SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        sliver: SliverToBoxAdapter(child: EpisodeListSkeleton()),
       );
     }
 
@@ -501,39 +550,30 @@ class _PaginationBar extends StatelessWidget {
           ),
           Expanded(
             child: Center(
-              child: loading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: AppColors.sage,
-                      ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'Page ',
-                          style: TextStyle(
-                            fontSize: AppFontSizes.caption,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                        _PageDropdown(
-                          current: current,
-                          totalPages: totalPages,
-                          onSelect: onSelect,
-                        ),
-                        Text(
-                          ' / $totalPages',
-                          style: const TextStyle(
-                            fontSize: AppFontSizes.caption,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Page ',
+                    style: TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      color: AppColors.muted,
                     ),
+                  ),
+                  _PageDropdown(
+                    current: current,
+                    totalPages: totalPages,
+                    onSelect: onSelect,
+                  ),
+                  Text(
+                    ' / $totalPages',
+                    style: const TextStyle(
+                      fontSize: AppFontSizes.caption,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           _ArrowButton(

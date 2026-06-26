@@ -7,6 +7,7 @@ import 'package:novel_translator_mobile/features/browse/presentation/widgets/bro
 import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel_query.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_list.dart';
+import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_list_skeleton.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_result_bar.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_search.dart';
 import 'package:novel_translator_mobile/shared/widgets/app_bottom_nav.dart';
@@ -110,8 +111,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
               ),
               child: TranslateOnDoubleTap(
                 child: state.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
+                  loading: () => const BrowseListSkeleton(),
                   error: (error, _) => _ErrorView(
                     message: '$error',
                     onRetry: controller.refresh,

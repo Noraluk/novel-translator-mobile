@@ -33,10 +33,13 @@ class EpisodeTile extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(
-                width: 30,
+                width: 44,
                 child: Text(
                   '$ordinal',
                   textAlign: TextAlign.center,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
                   style: TextStyle(
                     fontSize: AppFontSizes.body,
                     fontWeight: FontWeight.w600,
