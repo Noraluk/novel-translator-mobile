@@ -3,11 +3,15 @@ import 'package:novel_translator_mobile/core/constants/api_endpoints.dart';
 import 'package:novel_translator_mobile/core/data/models/paginated_mapper.dart';
 import 'package:novel_translator_mobile/core/domain/entities/paginated.dart';
 import 'package:novel_translator_mobile/core/errors/app_exception.dart';
+import 'package:novel_translator_mobile/features/novel/data/models/episode_model.dart';
+import 'package:novel_translator_mobile/features/novel/data/models/novel_detail_model.dart';
 import 'package:novel_translator_mobile/features/novel/data/models/novel_model.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel_query.dart';
 
 abstract interface class NovelRemoteDataSource {
   Future<Paginated<NovelModel>> fetchNovels(NovelQuery query);
+  Future<NovelDetailModel> fetchNovelDetail(String novelId);
+  Future<Paginated<EpisodeModel>> fetchEpisodes(String novelId, int page);
 }
 
 class NovelRemoteDataSourceImpl implements NovelRemoteDataSource {
@@ -26,6 +30,42 @@ class NovelRemoteDataSourceImpl implements NovelRemoteDataSource {
     } on DioException catch (e) {
       throw NetworkException(
         e.message ?? 'Failed to load novels',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
+  Future<NovelDetailModel> fetchNovelDetail(String novelId) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.novelDetail(novelId),
+      );
+
+      return NovelDetailModel.fromJson(res.data!);
+    } on DioException catch (e) {
+      throw NetworkException(
+        e.message ?? 'Failed to load novel',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
+  Future<Paginated<EpisodeModel>> fetchEpisodes(
+    String novelId,
+    int page,
+  ) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.novelEpisodes(novelId),
+        queryParameters: {'page': page < 1 ? 1 : page},
+      );
+
+      return parsePaginated(res.data!, EpisodeModel.fromJson);
+    } on DioException catch (e) {
+      throw NetworkException(
+        e.message ?? 'Failed to load episodes',
         statusCode: e.response?.statusCode,
       );
     }

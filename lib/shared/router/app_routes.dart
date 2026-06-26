@@ -10,6 +10,10 @@ class AppRoutes {
   static const String browse = '/browse';
   static const String browseName = 'browse';
 
+  static const String novelDetail = '/novels/:id';
+  static const String novelDetailName = 'novelDetail';
+  static String novelDetailPath(String id) => '/novels/$id';
+
   static const String profile = '/profile';
   static const String profileName = 'profile';
 

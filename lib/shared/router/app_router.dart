@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/screens/browse_screen.dart';
 import 'package:novel_translator_mobile/features/home/presentation/screens/home_screen.dart';
 import 'package:novel_translator_mobile/features/library/presentation/screens/library_screen.dart';
+import 'package:novel_translator_mobile/features/novel/presentation/screens/novel_detail_screen.dart';
 import 'package:novel_translator_mobile/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:novel_translator_mobile/features/profile/presentation/screens/profile_screen.dart';
 import 'package:novel_translator_mobile/shared/widgets/main_shell.dart';
@@ -17,6 +18,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.onboarding,
         name: AppRoutes.onboardingName,
         builder: (context, state) => const OnboardingScreen(),
+      ),
+
+      GoRoute(
+        path: AppRoutes.novelDetail,
+        name: AppRoutes.novelDetailName,
+        builder: (context, state) => NovelDetailScreen(
+          novelId: state.pathParameters['id']!,
+          language: state.extra is String ? state.extra! as String : '',
+        ),
       ),
 
       StatefulShellRoute.indexedStack(

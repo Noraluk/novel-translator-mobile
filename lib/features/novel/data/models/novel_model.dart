@@ -10,9 +10,9 @@ abstract class NovelModel with _$NovelModel {
   const NovelModel._();
 
   const factory NovelModel({
-    @JsonKey(name: 'novel_id') required String novelId,
-    @JsonKey(name: 'novel_title') required String novelTitle,
-    @JsonKey(name: 'novel_author') required String novelAuthor,
+    @JsonKey(name: '_id') required String novelId,
+    @JsonKey(name: 'title') required String novelTitle,
+    @JsonKey(name: 'author_name') required String novelAuthor,
     @JsonKey(name: 'novel_source') required String novelSource,
     required String genre,
     @JsonKey(name: 'novel_status') required String novelStatus,
@@ -21,8 +21,8 @@ abstract class NovelModel with _$NovelModel {
     @Default(<String>[]) List<String> tags,
     @Default('') String language,
     @Default('') String summary,
-    @JsonKey(name: 'known_chapter_count') required int knownChapterCount,
-    @JsonKey(name: 'last_updated_at') @Default('') String lastUpdatedAt,
+    @JsonKey(name: 'episode_count') required int knownChapterCount,
+    @JsonKey(name: 'last_content_updated_at') @Default('') String lastUpdatedAt,
   }) = _NovelModel;
 
   factory NovelModel.fromJson(Map<String, dynamic> json) =>
