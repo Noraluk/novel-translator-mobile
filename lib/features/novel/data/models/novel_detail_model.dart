@@ -24,6 +24,10 @@ abstract class NovelDetailModel with _$NovelDetailModel {
     @JsonKey(name: 'novel_status') @Default('') String novelStatus,
     double? stars,
     @Default('') String language,
+    @JsonKey(name: 'last_episode_index') int? lastEpisodeIndex,
+    @JsonKey(name: 'last_episode_name') @Default('') String lastEpisodeName,
+    @JsonKey(name: 'paragraph_index') int? paragraphIndex,
+    @JsonKey(name: 'scroll_ratio') double? scrollRatio,
   }) = _NovelDetailModel;
 
   factory NovelDetailModel.fromJson(Map<String, dynamic> json) =>
@@ -44,5 +48,9 @@ abstract class NovelDetailModel with _$NovelDetailModel {
     novelStatus: novelStatus,
     stars: stars,
     language: language,
+    lastEpisodeIndex: lastEpisodeIndex,
+    lastEpisodeName: lastEpisodeName,
+    paragraphIndex: paragraphIndex,
+    scrollRatio: scrollRatio,
   );
 }

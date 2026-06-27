@@ -14,9 +14,28 @@ class AppRoutes {
   static const String novelDetailName = 'novelDetail';
   static String novelDetailPath(String id) => '/novels/$id';
 
+  static const String reader = '/novels/:id/read/:episode';
+  static const String readerName = 'reader';
+  static String readerPath(String id, int episodeIndex) =>
+      '/novels/$id/read/$episodeIndex';
+
   static const String profile = '/profile';
   static const String profileName = 'profile';
 
   static const String onboarding = '/onboarding';
   static const String onboardingName = 'onboarding';
+}
+
+class ReaderArgs {
+  const ReaderArgs({
+    this.totalChapters = 0,
+    this.language = '',
+    this.initialParagraphIndex,
+    this.initialScrollRatio,
+  });
+
+  final int totalChapters;
+  final String language;
+  final int? initialParagraphIndex;
+  final double? initialScrollRatio;
 }

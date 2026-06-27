@@ -45,10 +45,10 @@ Future<void> showTranslatedSummary(
 }
 
 String _sourceLabel(TranslationLanguage l) => switch (l) {
-  TranslationLanguage.japanese => 'ญี่ปุ่น',
-  TranslationLanguage.korean => 'เกาหลี',
-  TranslationLanguage.chinese => 'จีน',
-  TranslationLanguage.thai => 'ไทย',
+  TranslationLanguage.japanese => 'Japanese',
+  TranslationLanguage.korean => 'Korean',
+  TranslationLanguage.chinese => 'Chinese',
+  TranslationLanguage.thai => 'Thai',
 };
 
 class _Header extends StatelessWidget {
@@ -82,7 +82,7 @@ class _Header extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'เรื่องย่อ',
+                  'Summary',
                   style: TextStyle(
                     fontSize: AppFontSizes.displaySection,
                     fontWeight: FontWeight.bold,
@@ -91,7 +91,7 @@ class _Header extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isThai ? 'ต้นฉบับ' : '${_sourceLabel(from)} → ไทย',
+                  isThai ? 'Original' : '${_sourceLabel(from)} → Thai',
                   style: const TextStyle(
                     fontSize: AppFontSizes.caption,
                     fontWeight: FontWeight.w600,
@@ -105,7 +105,7 @@ class _Header extends StatelessWidget {
             onPressed: onClose,
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.close_rounded, color: AppColors.muted),
-            tooltip: 'ปิด',
+            tooltip: 'Close',
           ),
         ],
       ),
@@ -162,7 +162,7 @@ class _LoadingState extends StatelessWidget {
           ),
           SizedBox(width: 12),
           Text(
-            'กำลังแปลเป็นไทย…',
+            'Translating to Thai…',
             style: TextStyle(
               color: AppColors.muted,
               fontWeight: FontWeight.w600,

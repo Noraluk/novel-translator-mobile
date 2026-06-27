@@ -14,6 +14,13 @@ class ApiEndpoints {
 
   static String novelDetail(String novelId) => '$novels/$novelId';
   static String novelEpisodes(String novelId) => '$novels/$novelId/episodes';
+  static String novelEpisode(String novelId, int episodeIndex) =>
+      '${novelEpisodes(novelId)}/$episodeIndex';
+  static String readingProgress(String novelId) =>
+      '$novels/$novelId/reading-progress';
+
+  //-- usage --//
+  static const String geminiUsage = '/v1/usage/gemini';
 
   //-- master data --//
   static const String genres = '/v1/genres';

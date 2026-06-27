@@ -6,6 +6,7 @@ import 'package:novel_translator_mobile/features/library/presentation/screens/li
 import 'package:novel_translator_mobile/features/novel/presentation/screens/novel_detail_screen.dart';
 import 'package:novel_translator_mobile/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:novel_translator_mobile/features/profile/presentation/screens/profile_screen.dart';
+import 'package:novel_translator_mobile/features/reader/presentation/screens/reader_screen.dart';
 import 'package:novel_translator_mobile/shared/widgets/main_shell.dart';
 
 import 'app_routes.dart';
@@ -27,6 +28,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           novelId: state.pathParameters['id']!,
           language: state.extra is String ? state.extra! as String : '',
         ),
+      ),
+
+      GoRoute(
+        path: AppRoutes.reader,
+        name: AppRoutes.readerName,
+        builder: (context, state) {
+          final args = state.extra is ReaderArgs
+              ? state.extra! as ReaderArgs
+              : const ReaderArgs();
+          return ReaderScreen(
+            novelId: state.pathParameters['id']!,
+            episodeIndex:
+                int.tryParse(state.pathParameters['episode'] ?? '0') ?? 0,
+            totalChapters: args.totalChapters,
+            language: args.language,
+            initialParagraphIndex: args.initialParagraphIndex,
+            initialScrollRatio: args.initialScrollRatio,
+          );
+        },
       ),
 
       StatefulShellRoute.indexedStack(

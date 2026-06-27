@@ -3,7 +3,6 @@ import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel_detail.dart';
 import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
-import 'package:novel_translator_mobile/shared/widgets/translated_summary_dialog.dart';
 
 class NovelDetailHeader extends StatelessWidget {
   const NovelDetailHeader({super.key, required this.detail});
@@ -56,46 +55,54 @@ class NovelDetailHeader extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
+        if (detail.genre.isNotEmpty || detail.tags.isNotEmpty) ...[
+          _Chips(genre: detail.genre, tags: detail.tags, lang: lang),
+          const SizedBox(height: 14),
+        ],
         if (detail.summary.isNotEmpty)
-          _buildSummary(context: context, lang: lang),
-        const SizedBox(height: 16),
-        _Chips(genre: detail.genre, tags: detail.tags, lang: lang),
+          Expanded(child: _SummaryBox(summary: detail.summary, lang: lang)),
       ],
     );
   }
+}
 
-  Widget _buildSummary({required BuildContext context, required String lang}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TranslatableText(
-          detail.summary,
-          sourceLanguage: lang,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
+class _SummaryBox extends StatefulWidget {
+  const _SummaryBox({required this.summary, required this.lang});
+
+  final String summary;
+  final String lang;
+
+  @override
+  State<_SummaryBox> createState() => _SummaryBoxState();
+}
+
+class _SummaryBoxState extends State<_SummaryBox> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scrollbar(
+      controller: _controller,
+      child: SingleChildScrollView(
+        controller: _controller,
+        primary: false,
+        padding: const EdgeInsets.only(right: 8),
+        child: TranslatableText(
+          widget.summary,
+          sourceLanguage: widget.lang,
           style: const TextStyle(
             fontSize: AppFontSizes.body,
             height: 1.55,
             color: Color(0xFF5C6358),
           ),
         ),
-        const SizedBox(height: 4),
-        GestureDetector(
-          onTap: () => showTranslatedSummary(
-            context,
-            text: detail.summary,
-            sourceLanguage: lang,
-          ),
-          child: const Text(
-            'Read more',
-            style: TextStyle(
-              fontSize: AppFontSizes.body,
-              fontWeight: FontWeight.w700,
-              color: AppColors.deepgreen,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -245,98 +252,15 @@ class _Chips extends StatelessWidget {
   final List<String> tags;
   final String lang;
 
-  static const int _maxVisible = 6;
-
   @override
   Widget build(BuildContext context) {
-    final visible = tags.length > _maxVisible
-        ? tags.sublist(0, _maxVisible)
-        : tags;
-    final hidden = tags.length - visible.length;
-
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         if (genre.isNotEmpty) _Chip(label: genre, primary: true),
-        for (final tag in visible) _Chip(label: tag, lang: lang),
-        if (hidden > 0)
-          _MoreChip(count: hidden, onTap: () => _showAllTags(context)),
+        for (final tag in tags) _Chip(label: tag, lang: lang),
       ],
-    );
-  }
-
-  void _showAllTags(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: double.infinity),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Tags',
-                style: TextStyle(
-                  fontSize: AppFontSizes.displaySection,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (genre.isNotEmpty) _Chip(label: genre, primary: true),
-                      for (final tag in tags) _Chip(label: tag, lang: lang),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MoreChip extends StatelessWidget {
-  const _MoreChip({required this.count, required this.onTap});
-
-  final int count;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Text(
-          '+$count',
-          style: const TextStyle(
-            fontSize: AppFontSizes.subText,
-            fontWeight: FontWeight.w700,
-            color: AppColors.muted,
-          ),
-        ),
-      ),
     );
   }
 }

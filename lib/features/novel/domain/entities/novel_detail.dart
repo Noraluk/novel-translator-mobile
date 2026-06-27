@@ -14,6 +14,10 @@ class NovelDetail {
     required this.novelStatus,
     required this.stars,
     required this.language,
+    required this.lastEpisodeIndex,
+    required this.lastEpisodeName,
+    required this.paragraphIndex,
+    required this.scrollRatio,
   });
 
   final String novelId;
@@ -37,4 +41,11 @@ class NovelDetail {
 
   /// Optional source language code for translation. Empty when unknown.
   final String language;
+
+  /// Optional reading-progress payload fields. Null/empty when the backend does
+  /// not include reading progress for this novel.
+  final int? lastEpisodeIndex;
+  final String lastEpisodeName;
+  final int? paragraphIndex;
+  final double? scrollRatio;
 }

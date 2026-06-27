@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
 import 'package:novel_translator_mobile/core/domain/entities/paginated.dart';
@@ -9,6 +10,7 @@ import 'package:novel_translator_mobile/features/novel/presentation/providers/no
 import 'package:novel_translator_mobile/features/novel/presentation/widgets/episode_tile.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/widgets/novel_detail_header.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/widgets/novel_detail_skeleton.dart';
+import 'package:novel_translator_mobile/shared/router/app_routes.dart';
 import 'package:novel_translator_mobile/shared/widgets/app_screen.dart';
 import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
 import 'package:novel_translator_mobile/shared/widgets/translate_on_double_tap.dart';
@@ -28,8 +30,12 @@ class NovelDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
-  static const double _minSheet = 0.46;
   static const double _maxSheet = 0.96;
+
+  // Collapsed extent: just enough to show the sheet handle + "Chapters" header
+  // resting directly on top of the continue-reading bar. Recomputed per build
+  // from the screen height so it adapts to device size / safe-area inset.
+  double _minSheet = 0.3;
 
   final _sheetController = DraggableScrollableController();
   ScrollController? _listScroll;
@@ -94,27 +100,69 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
     _loadEpisodes(page: target);
   }
 
-  Episode? get _continueEpisode {
-    for (final e in _episodes) {
-      if (!e.isRead) return e;
-    }
-    return _episodes.isNotEmpty ? _episodes.first : null;
-  }
+  Episode? _continueEpisode(NovelDetail detail, int total) {
+    if (_episodes.isEmpty && total <= 0) return null;
 
-  void _setRead(Episode episode, bool isRead) {
-    final i = _episodes.indexWhere((e) => e.index == episode.index);
-    if (i == -1 || _episodes[i].isRead == isRead) return;
-    setState(() {
-      _episodes[i] = Episode(
-        index: episode.index,
-        name: episode.name,
-        isRead: isRead,
+    final lastEpisodeIndex = detail.lastEpisodeIndex;
+    if (lastEpisodeIndex != null) {
+      final maxIndex = total > 0 ? total - 1 : lastEpisodeIndex;
+      final targetIndex = lastEpisodeIndex.clamp(0, maxIndex);
+
+      for (final episode in _episodes) {
+        if (episode.index == targetIndex) return episode;
+      }
+
+      return Episode(
+        index: targetIndex,
+        name: detail.lastEpisodeName.isNotEmpty
+            ? detail.lastEpisodeName
+            : 'Episode ${targetIndex + 1}',
+        isRead: true,
       );
-    });
-    // TODO: persist to backend once a mark-read endpoint is available.
+    }
+
+    if (detail.readEpisodeCount <= 0) {
+      return _episodes.isNotEmpty
+          ? _episodes.first
+          : const Episode(index: 0, name: 'Episode 1', isRead: false);
+    }
+
+    final maxIndex = total > 0 ? total - 1 : detail.readEpisodeCount - 1;
+    final lastReadIndex = (detail.readEpisodeCount - 1).clamp(0, maxIndex);
+
+    for (final episode in _episodes) {
+      if (episode.index == lastReadIndex) return episode;
+    }
+
+    return Episode(
+      index: lastReadIndex,
+      name: 'Episode ${lastReadIndex + 1}',
+      isRead: true,
+    );
   }
 
-  void _toggleRead(Episode episode) => _setRead(episode, !episode.isRead);
+  // Read state is owned by the backend (the reader screen reports progress via
+  // PUT /reading-progress). On return, refetch so tiles / continue reflect it.
+  Future<void> _openReader(
+    Episode episode,
+    int total, {
+    int? initialParagraphIndex,
+    double? initialScrollRatio,
+  }) async {
+    await context.pushNamed(
+      AppRoutes.readerName,
+      pathParameters: {'id': widget.novelId, 'episode': '${episode.index}'},
+      extra: ReaderArgs(
+        totalChapters: total,
+        language: widget.language,
+        initialParagraphIndex: initialParagraphIndex,
+        initialScrollRatio: initialScrollRatio,
+      ),
+    );
+    if (!mounted) return;
+    ref.invalidate(novelDetailProvider(widget.novelId));
+    _loadEpisodes(page: _page?.page ?? 1);
+  }
 
   void _toggleSheet() {
     if (!_sheetController.isAttached) return;
@@ -157,8 +205,10 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
       _toggleSheet();
       return;
     }
-    final mid = (_minSheet + _maxSheet) / 2;
-    _animateSheetTo(_sheetController.size >= mid ? _maxSheet : _minSheet);
+    // Snap by drag direction, not by mid-point, so dragging down even a little
+    // collapses the sheet fully (instead of springing back up).
+    final draggedDown = e.position.dy > _handleDownY;
+    _animateSheetTo(draggedDown ? _minSheet : _maxSheet);
   }
 
   @override
@@ -190,62 +240,89 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
         ? detail.episodeCount
         : (_page?.total ?? _episodes.length);
     final readCount = detail.readEpisodeCount;
+    final continueEpisode = _continueEpisode(detail, total);
+
+    // Collapsed sheet rests right above the continue-reading bar, showing only
+    // the handle + "All chapters" hint. The chapters header / sorting /
+    // pagination scroll into view as the sheet is dragged up.
+    final collapsedPx = 118 + MediaQuery.of(context).padding.bottom;
 
     return TranslateOnDoubleTap(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ValueListenableBuilder<double>(
-              valueListenable: _headerOpacity,
-              child: RepaintBoundary(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _TopBar(onBack: _pop),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                      child: NovelDetailHeader(detail: detail),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackH = constraints.maxHeight;
+          _minSheet = stackH > 0
+              ? (collapsedPx / stackH).clamp(0.12, _maxSheet - 0.1)
+              : 0.3;
+
+          return Stack(
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: collapsedPx,
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _headerOpacity,
+                  child: RepaintBoundary(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _TopBar(onBack: _pop),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                            child: NovelDetailHeader(detail: detail),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
+                  builder: (context, opacity, child) => IgnorePointer(
+                    ignoring: opacity < 0.05,
+                    child: Opacity(opacity: opacity, child: child),
+                  ),
                 ),
               ),
-              builder: (context, opacity, child) => IgnorePointer(
-                ignoring: opacity < 0.05,
-                child: Opacity(opacity: opacity, child: child),
+              NotificationListener<DraggableScrollableNotification>(
+                onNotification: (n) {
+                  _onSheetExtent(n.extent);
+                  return false;
+                },
+                child: DraggableScrollableSheet(
+                  controller: _sheetController,
+                  initialChildSize: _minSheet,
+                  minChildSize: _minSheet,
+                  maxChildSize: _maxSheet,
+                  snap: true,
+                  builder: (context, scrollController) =>
+                      _buildSheet(readCount, total, scrollController),
+                ),
               ),
-            ),
-          ),
-          NotificationListener<DraggableScrollableNotification>(
-            onNotification: (n) {
-              _onSheetExtent(n.extent);
-              return false;
-            },
-            child: DraggableScrollableSheet(
-              controller: _sheetController,
-              initialChildSize: _minSheet,
-              minChildSize: _minSheet,
-              maxChildSize: _maxSheet,
-              snap: true,
-              builder: (context, scrollController) =>
-                  _buildSheet(readCount, total, scrollController),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _ContinueBar(
-              episode: _continueEpisode,
-              readCount: readCount,
-              total: total,
-              language: widget.language,
-              onRead: () {
-                final e = _continueEpisode;
-                if (e != null) _setRead(e, true);
-              },
-            ),
-          ),
-        ],
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _ContinueBar(
+                  episode: continueEpisode,
+                  readCount: readCount,
+                  total: total,
+                  language: widget.language,
+                  onRead: () {
+                    if (continueEpisode != null) {
+                      _openReader(
+                        continueEpisode,
+                        total,
+                        initialParagraphIndex: detail.paragraphIndex,
+                        initialScrollRatio: detail.scrollRatio,
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -271,6 +348,8 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
+          // Only the drag handle + hint is pinned; everything else scrolls so
+          // the sheet can collapse all the way down to just this peek.
           Listener(
             behavior: HitTestBehavior.opaque,
             onPointerDown: _onHandlePointerDown,
@@ -279,57 +358,85 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 2),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0x22000000),
-                          borderRadius: BorderRadius.circular(2),
+                const SizedBox(height: 10),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0x22000000),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ValueListenableBuilder<double>(
+                  valueListenable: _headerOpacity,
+                  builder: (context, opacity, _) => Opacity(
+                    opacity: opacity,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.format_list_bulleted_rounded,
+                          size: 16,
+                          color: AppColors.deepgreen,
                         ),
-                      ),
-                      ValueListenableBuilder<double>(
-                        valueListenable: _headerOpacity,
-                        builder: (context, opacity, _) => Icon(
+                        const SizedBox(width: 6),
+                        const Text(
+                          'All chapters',
+                          style: TextStyle(
+                            fontSize: AppFontSizes.caption,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.deepgreen,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
                           opacity > 0.5
                               ? Icons.keyboard_arrow_up_rounded
                               : Icons.keyboard_arrow_down_rounded,
-                          size: 20,
-                          color: AppColors.muted,
+                          size: 18,
+                          color: AppColors.deepgreen,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-                  child: _ChaptersHeader(
-                    readCount: readCount,
-                    total: total,
-                    newestFirst: _newestFirst,
-                    onToggleOrder: () =>
-                        setState(() => _newestFirst = !_newestFirst),
-                  ),
-                ),
+                const SizedBox(height: 6),
               ],
             ),
           ),
-          _PaginationBar(
-            page: _page,
-            loading: _loadingEpisodes,
-            onPrev: () => _goToPage((_page?.page ?? 1) - 1),
-            onNext: () => _goToPage((_page?.page ?? 1) + 1),
-            onSelect: _goToPage,
-          ),
-          const Divider(height: 1, thickness: 1, color: Color(0x14000000)),
           Expanded(
             child: CustomScrollView(
               controller: scrollController,
               slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                    child: _ChaptersHeader(
+                      readCount: readCount,
+                      total: total,
+                      newestFirst: _newestFirst,
+                      onToggleOrder: () =>
+                          setState(() => _newestFirst = !_newestFirst),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: _PaginationBar(
+                    page: _page,
+                    loading: _loadingEpisodes,
+                    onPrev: () => _goToPage((_page?.page ?? 1) - 1),
+                    onNext: () => _goToPage((_page?.page ?? 1) + 1),
+                    onSelect: _goToPage,
+                  ),
+                ),
+                const SliverToBoxAdapter(
+                  child: Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Color(0x14000000),
+                  ),
+                ),
                 _buildEpisodesSliver(),
                 const SliverToBoxAdapter(child: SizedBox(height: 110)),
               ],
@@ -374,6 +481,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
       );
     }
 
+    final total = _page?.total ?? _episodes.length;
     final indexed = [for (final e in _episodes) (e.index + 1, e)];
     final view = _newestFirst ? indexed.reversed.toList() : indexed;
 
@@ -389,7 +497,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
             episode: episode,
             ordinal: ordinal,
             language: widget.language,
-            onTap: () => _toggleRead(episode),
+            onTap: () => _openReader(episode, total),
           );
         },
       ),
@@ -536,6 +644,8 @@ class _PaginationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = page?.page ?? 1;
     final totalPages = (page?.totalPages ?? 1).clamp(1, 1 << 30);
+    final limit = page?.limit ?? 0;
+    final total = page?.total ?? 0;
     final hasPrev = page?.hasPrev ?? false;
     final hasNext = page?.hasNext ?? false;
 
@@ -554,7 +664,7 @@ class _PaginationBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Page ',
+                    'Ch. ',
                     style: TextStyle(
                       fontSize: AppFontSizes.caption,
                       color: AppColors.muted,
@@ -563,14 +673,9 @@ class _PaginationBar extends StatelessWidget {
                   _PageDropdown(
                     current: current,
                     totalPages: totalPages,
+                    limit: limit,
+                    total: total,
                     onSelect: onSelect,
-                  ),
-                  Text(
-                    ' / $totalPages',
-                    style: const TextStyle(
-                      fontSize: AppFontSizes.caption,
-                      color: AppColors.muted,
-                    ),
                   ),
                 ],
               ),
@@ -623,12 +728,23 @@ class _PageDropdown extends StatelessWidget {
   const _PageDropdown({
     required this.current,
     required this.totalPages,
+    required this.limit,
+    required this.total,
     required this.onSelect,
   });
 
   final int current;
   final int totalPages;
+  final int limit;
+  final int total;
   final ValueChanged<int> onSelect;
+
+  String _rangeLabel(int p) {
+    if (limit <= 0) return '$p';
+    final start = (p - 1) * limit + 1;
+    final end = total > 0 ? (p * limit).clamp(1, total) : p * limit;
+    return start == end ? '$start' : '$start–$end';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -655,7 +771,7 @@ class _PageDropdown extends StatelessWidget {
           ),
           items: [
             for (var p = 1; p <= totalPages; p++)
-              DropdownMenuItem(value: p, child: Text('$p')),
+              DropdownMenuItem(value: p, child: Text(_rangeLabel(p))),
           ],
           onChanged: (v) {
             if (v != null) onSelect(v);

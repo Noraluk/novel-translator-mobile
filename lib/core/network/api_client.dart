@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../constants/api_endpoints.dart';
+import 'interceptors/auth_error_interceptor.dart';
 import 'interceptors/auth_interceptor.dart';
 
 class AuthTokenNotifier extends Notifier<String?> {
@@ -28,6 +29,7 @@ final dioProvider = Provider<Dio>((ref) {
   );
 
   dio.interceptors.add(AuthInterceptor(() => ref.read(authTokenProvider)));
+  dio.interceptors.add(AuthErrorInterceptor());
 
   if (kDebugMode) {
     dio.interceptors.add(

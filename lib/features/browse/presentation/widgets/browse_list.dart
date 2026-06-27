@@ -4,6 +4,7 @@ import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel.dart';
 import 'package:novel_translator_mobile/shared/router/app_routes.dart';
+import 'package:novel_translator_mobile/shared/widgets/skeleton.dart';
 import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
 import 'package:novel_translator_mobile/shared/widgets/translated_summary_dialog.dart';
 
@@ -182,36 +183,11 @@ class _BrowseCardState extends State<_BrowseCard> {
           children: [
             Stack(
               children: [
-                Container(
-                  width: 84,
-                  height: _cardContentHeight,
-                  decoration: BoxDecoration(
-                    color: coverColor,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color.fromARGB(25, 0, 0, 0),
-                        blurRadius: 8,
-                        offset: Offset(6, 7),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.antiAlias,
-                  child: novel.novelCoverUrl.isEmpty
-                      ? Icon(coverIcon, size: 48, color: iconColor)
-                      : Image.network(
-                          novel.novelCoverUrl,
-                          width: 84,
-                          height: _cardContentHeight,
-                          fit: BoxFit.cover,
-                          loadingBuilder: (context, child, progress) =>
-                              progress == null
-                              ? child
-                              : Icon(coverIcon, size: 48, color: iconColor),
-                          errorBuilder: (context, _, _) =>
-                              Icon(coverIcon, size: 48, color: iconColor),
-                        ),
+                _CoverImage(
+                  imageUrl: novel.novelCoverUrl,
+                  coverColor: coverColor,
+                  coverIcon: coverIcon,
+                  iconColor: iconColor,
                 ),
                 if (updated.isNotEmpty)
                   Positioned(
@@ -368,6 +344,78 @@ class _BrowseCardState extends State<_BrowseCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CoverSkeleton extends StatelessWidget {
+  const _CoverSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Shimmer(
+      child: SkeletonBox(width: 84, height: _cardContentHeight, radius: 12),
+    );
+  }
+}
+
+class _CoverImage extends StatelessWidget {
+  const _CoverImage({
+    required this.imageUrl,
+    required this.coverColor,
+    required this.coverIcon,
+    required this.iconColor,
+  });
+
+  final String imageUrl;
+  final Color coverColor;
+  final IconData coverIcon;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImage = imageUrl.isNotEmpty;
+
+    return Container(
+      width: 84,
+      height: _cardContentHeight,
+      decoration: BoxDecoration(
+        color: hasImage ? const Color(0xFFE3E0D4) : coverColor,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromARGB(25, 0, 0, 0),
+            blurRadius: 8,
+            offset: Offset(6, 7),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
+      child: hasImage
+          ? Stack(
+              fit: StackFit.expand,
+              children: [
+                const _CoverSkeleton(),
+                Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded || frame != null) {
+                          return child;
+                        }
+                        return const SizedBox.shrink();
+                      },
+                  errorBuilder: (context, _, _) => Container(
+                    color: coverColor,
+                    alignment: Alignment.center,
+                    child: Icon(coverIcon, size: 48, color: iconColor),
+                  ),
+                ),
+              ],
+            )
+          : Icon(coverIcon, size: 48, color: iconColor),
     );
   }
 }

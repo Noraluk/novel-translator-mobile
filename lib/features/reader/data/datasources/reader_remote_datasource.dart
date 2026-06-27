@@ -1,0 +1,96 @@
+import 'package:dio/dio.dart';
+import 'package:novel_translator_mobile/core/constants/api_endpoints.dart';
+import 'package:novel_translator_mobile/core/data/models/paginated_mapper.dart';
+import 'package:novel_translator_mobile/core/domain/entities/paginated.dart';
+import 'package:novel_translator_mobile/core/errors/app_exception.dart';
+import 'package:novel_translator_mobile/features/reader/data/models/reader_chapter_model.dart';
+import 'package:novel_translator_mobile/features/reader/domain/entities/chapter_summary.dart';
+
+abstract interface class ReaderRemoteDataSource {
+  Future<ReaderChapterModel> fetchEpisode(String novelId, int episodeIndex);
+
+  Future<Paginated<ChapterSummary>> fetchChapters(
+    String novelId, {
+    required int page,
+    required int limit,
+  });
+
+  Future<void> updateReadingProgress(
+    String novelId,
+    int episodeIndex, {
+    int? paragraphIndex,
+    double? scrollRatio,
+  });
+}
+
+class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
+  const ReaderRemoteDataSourceImpl(this._dio);
+  final Dio _dio;
+
+  @override
+  Future<ReaderChapterModel> fetchEpisode(
+    String novelId,
+    int episodeIndex,
+  ) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.novelEpisode(novelId, episodeIndex),
+      );
+
+      return ReaderChapterModel.fromJson(res.data!);
+    } on DioException catch (e) {
+      throw NetworkException(
+        e.message ?? 'Failed to load chapter',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
+  Future<Paginated<ChapterSummary>> fetchChapters(
+    String novelId, {
+    required int page,
+    required int limit,
+  }) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.novelEpisodes(novelId),
+        queryParameters: {'page': page < 1 ? 1 : page, 'limit': limit},
+      );
+
+      return parsePaginated(res.data!, _chapterFromJson);
+    } on DioException catch (e) {
+      throw NetworkException(
+        e.message ?? 'Failed to load chapters',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
+  Future<void> updateReadingProgress(
+    String novelId,
+    int episodeIndex, {
+    int? paragraphIndex,
+    double? scrollRatio,
+  }) async {
+    final data = <String, dynamic>{'episode_index': episodeIndex};
+    if (paragraphIndex != null) data['paragraph_index'] = paragraphIndex;
+    if (scrollRatio != null) data['scroll_ratio'] = scrollRatio;
+
+    try {
+      await _dio.put<void>(ApiEndpoints.readingProgress(novelId), data: data);
+    } on DioException catch (e) {
+      throw NetworkException(
+        e.message ?? 'Failed to update reading progress',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  ChapterSummary _chapterFromJson(Map<String, dynamic> json) => ChapterSummary(
+    index: (json['index'] as num?)?.toInt() ?? 0,
+    name: json['name'] as String? ?? '',
+    isRead: json['is_read'] as bool? ?? false,
+  );
+}
