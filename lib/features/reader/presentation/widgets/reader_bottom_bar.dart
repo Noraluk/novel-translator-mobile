@@ -9,27 +9,29 @@ class ReaderBottomBar extends StatelessWidget {
     required this.palette,
     required this.mode,
     required this.progress,
-    required this.bookmarked,
+    required this.showFavourite,
+    required this.isFavourite,
     required this.hasPrev,
     required this.hasNext,
     required this.onPrev,
     required this.onNext,
     required this.onToc,
     required this.onToggleTheme,
-    required this.onToggleBookmark,
+    required this.onToggleFavourite,
   });
 
   final ReaderPalette palette;
   final ReaderMode mode;
   final double progress;
-  final bool bookmarked;
+  final bool showFavourite;
+  final bool isFavourite;
   final bool hasPrev;
   final bool hasNext;
   final VoidCallback onPrev;
   final VoidCallback onNext;
   final VoidCallback onToc;
   final VoidCallback onToggleTheme;
-  final VoidCallback onToggleBookmark;
+  final VoidCallback onToggleFavourite;
 
   @override
   Widget build(BuildContext context) {
@@ -98,14 +100,17 @@ class ReaderBottomBar extends StatelessWidget {
                     : Icons.nightlight_round,
                 onTap: onToggleTheme,
               ),
-              _ToolButton(
-                palette: palette,
-                icon: bookmarked
-                    ? Icons.bookmark_rounded
-                    : Icons.bookmark_border_rounded,
-                color: bookmarked ? palette.accent : null,
-                onTap: onToggleBookmark,
-              ),
+              if (showFavourite)
+                _ToolButton(
+                  palette: palette,
+                  icon: isFavourite
+                      ? Icons.favorite
+                      : Icons.favorite_border_rounded,
+                  color: isFavourite ? const Color(0xFFE38B98) : null,
+                  onTap: onToggleFavourite,
+                )
+              else
+                const _ToolSpacer(),
               _NavButton(
                 palette: palette,
                 icon: Icons.chevron_right_rounded,
@@ -119,6 +124,15 @@ class ReaderBottomBar extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _ToolSpacer extends StatelessWidget {
+  const _ToolSpacer();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.square(dimension: 42);
   }
 }
 
@@ -141,7 +155,9 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = enabled ? palette.titleText : palette.muted.withValues(alpha: 0.5);
+    final color = enabled
+        ? palette.titleText
+        : palette.muted.withValues(alpha: 0.5);
     final text = Text(
       label,
       style: TextStyle(

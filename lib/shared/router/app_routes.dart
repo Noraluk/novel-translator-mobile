@@ -32,10 +32,18 @@ class ReaderArgs {
     this.language = '',
     this.initialParagraphIndex,
     this.initialScrollRatio,
+    this.initialIsFavourite = false,
   });
 
   final int totalChapters;
   final String language;
   final int? initialParagraphIndex;
   final double? initialScrollRatio;
+  final bool initialIsFavourite;
+}
+
+class NovelDetailArgs {
+  const NovelDetailArgs({this.language = ''});
+
+  final String language;
 }

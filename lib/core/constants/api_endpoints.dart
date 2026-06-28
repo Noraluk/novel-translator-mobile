@@ -16,6 +16,8 @@ class ApiEndpoints {
   static String novelEpisodes(String novelId) => '$novels/$novelId/episodes';
   static String novelEpisode(String novelId, int episodeIndex) =>
       '${novelEpisodes(novelId)}/$episodeIndex';
+  static String toggleNovelFavorite(String novelId) =>
+      '$novels/$novelId/favorite/toggle';
   static String readingProgress(String novelId) =>
       '$novels/$novelId/reading-progress';
 

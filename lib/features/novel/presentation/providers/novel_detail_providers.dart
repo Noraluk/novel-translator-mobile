@@ -6,6 +6,7 @@ import 'package:novel_translator_mobile/features/novel/domain/entities/novel_det
 import 'package:novel_translator_mobile/features/novel/domain/repositories/novel_repository.dart';
 import 'package:novel_translator_mobile/features/novel/domain/usecases/fetch_episodes.dart';
 import 'package:novel_translator_mobile/features/novel/domain/usecases/fetch_novel_detail.dart';
+import 'package:novel_translator_mobile/features/novel/domain/usecases/toggle_novel_favorite.dart';
 
 final _novelRemoteDataSourceProvider = Provider<NovelRemoteDataSource>(
   (ref) => NovelRemoteDataSourceImpl(ref.watch(dioProvider)),
@@ -23,6 +24,11 @@ final fetchEpisodesProvider = Provider(
   (ref) => FetchEpisodes(ref.watch(novelRepositoryProvider)),
 );
 
-final novelDetailProvider = FutureProvider.family<NovelDetail, String>(
-  (ref, novelId) => ref.watch(fetchNovelDetailProvider)(novelId),
+final toggleNovelFavoriteProvider = Provider(
+  (ref) => ToggleNovelFavorite(ref.watch(novelRepositoryProvider)),
 );
+
+final novelDetailProvider = FutureProvider.autoDispose
+    .family<NovelDetail, String>(
+      (ref, novelId) => ref.watch(fetchNovelDetailProvider)(novelId),
+    );

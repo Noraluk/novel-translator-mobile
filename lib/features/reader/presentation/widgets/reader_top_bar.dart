@@ -10,6 +10,7 @@ class ReaderTopBar extends ConsumerWidget {
     required this.palette,
     required this.label,
     required this.title,
+    required this.showTranslate,
     required this.onBack,
     required this.onMore,
   });
@@ -17,6 +18,7 @@ class ReaderTopBar extends ConsumerWidget {
   final ReaderPalette palette;
   final String label;
   final String title;
+  final bool showTranslate;
   final VoidCallback onBack;
   final VoidCallback onMore;
 
@@ -62,13 +64,16 @@ class ReaderTopBar extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(width: 6),
-          _TranslateButton(
-            palette: palette,
-            active: translating,
-            onTap: () => ref.read(translateTitlesProvider.notifier).toggle(),
-          ),
-          const SizedBox(width: 6),
+          if (showTranslate) ...[
+            const SizedBox(width: 6),
+            _TranslateButton(
+              palette: palette,
+              active: translating,
+              onTap: () => ref.read(translateTitlesProvider.notifier).toggle(),
+            ),
+            const SizedBox(width: 6),
+          ] else
+            const SizedBox(width: 6),
           _IconButton(
             icon: Icons.more_horiz_rounded,
             color: palette.icon,

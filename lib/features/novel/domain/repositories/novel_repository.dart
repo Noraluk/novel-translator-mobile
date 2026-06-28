@@ -8,4 +8,5 @@ abstract interface class NovelRepository {
   Future<Paginated<Novel>> fetchNovels(NovelQuery query);
   Future<NovelDetail> fetchNovelDetail(String novelId);
   Future<Paginated<Episode>> fetchEpisodes(String novelId, int page);
+  Future<void> toggleFavorite(String novelId);
 }

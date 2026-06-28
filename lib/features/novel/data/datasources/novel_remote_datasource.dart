@@ -12,6 +12,7 @@ abstract interface class NovelRemoteDataSource {
   Future<Paginated<NovelModel>> fetchNovels(NovelQuery query);
   Future<NovelDetailModel> fetchNovelDetail(String novelId);
   Future<Paginated<EpisodeModel>> fetchEpisodes(String novelId, int page);
+  Future<void> toggleFavorite(String novelId);
 }
 
 class NovelRemoteDataSourceImpl implements NovelRemoteDataSource {
@@ -66,6 +67,18 @@ class NovelRemoteDataSourceImpl implements NovelRemoteDataSource {
     } on DioException catch (e) {
       throw NetworkException(
         e.message ?? 'Failed to load episodes',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
+  Future<void> toggleFavorite(String novelId) async {
+    try {
+      await _dio.post<void>(ApiEndpoints.toggleNovelFavorite(novelId));
+    } on DioException catch (e) {
+      throw NetworkException(
+        e.message ?? 'Failed to update favorite',
         statusCode: e.response?.statusCode,
       );
     }

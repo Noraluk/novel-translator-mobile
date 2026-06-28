@@ -27,4 +27,8 @@ class NovelRepositoryImpl implements NovelRepository {
     final paginatedModels = await _remote.fetchEpisodes(novelId, page);
     return paginatedModels.map((model) => model.toEntity());
   }
+
+  @override
+  Future<void> toggleFavorite(String novelId) =>
+      _remote.toggleFavorite(novelId);
 }

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
+import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
+import 'package:novel_translator_mobile/core/permissions/permission_providers.dart';
+import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel.dart';
 import 'package:novel_translator_mobile/shared/router/app_routes.dart';
 import 'package:novel_translator_mobile/shared/widgets/skeleton.dart';
@@ -136,17 +140,37 @@ class _BrowseListState extends State<BrowseList> {
   }
 }
 
-class _BrowseCard extends StatefulWidget {
+class _BrowseCard extends ConsumerStatefulWidget {
   const _BrowseCard({required this.novel});
 
   final Novel novel;
 
   @override
-  State<_BrowseCard> createState() => _BrowseCardState();
+  ConsumerState<_BrowseCard> createState() => _BrowseCardState();
 }
 
-class _BrowseCardState extends State<_BrowseCard> {
-  bool _isFav = false;
+class _BrowseCardState extends ConsumerState<_BrowseCard> {
+  bool _savingFavorite = false;
+
+  Future<void> _toggleFavorite() async {
+    if (_savingFavorite) return;
+    final permissions = ref.read(permissionPolicyProvider);
+    if (!permissions.can(AppCapability.toggleFavourite)) return;
+
+    setState(() => _savingFavorite = true);
+    try {
+      await ref
+          .read(browseControllerProvider.notifier)
+          .toggleFavorite(widget.novel.novelId);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to update favorite')),
+      );
+    } finally {
+      if (mounted) setState(() => _savingFavorite = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -158,12 +182,15 @@ class _BrowseCardState extends State<_BrowseCard> {
     final Color iconColor = (darkCover ? Colors.white : Colors.black)
         .withValues(alpha: 0.18);
     final updated = _updatedAgo(novel.lastUpdatedAt);
+    final canViewFavourite = ref
+        .watch(permissionPolicyProvider)
+        .can(AppCapability.viewFavourite);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => context.push(
         AppRoutes.novelDetailPath(novel.novelId),
-        extra: novel.language,
+        extra: NovelDetailArgs(language: novel.language),
       ),
       child: Container(
         decoration: BoxDecoration(
@@ -226,23 +253,30 @@ class _BrowseCardState extends State<_BrowseCard> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              style: IconButton.styleFrom(
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                minimumSize: Size.zero,
-                                padding: EdgeInsets.zero,
+                            if (canViewFavourite) ...[
+                              const SizedBox(width: 8),
+                              IconButton(
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  minimumSize: Size.zero,
+                                  padding: EdgeInsets.zero,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  novel.isFavourite
+                                      ? Icons.favorite
+                                      : Icons.favorite_border_rounded,
+                                  size: 20,
+                                  color: const Color(0xFFE38B98),
+                                ),
+                                onPressed: _savingFavorite
+                                    ? null
+                                    : () {
+                                        _toggleFavorite();
+                                      },
                               ),
-                              visualDensity: VisualDensity.compact,
-                              icon: Icon(
-                                _isFav
-                                    ? Icons.favorite
-                                    : Icons.favorite_border_rounded,
-                                size: 20,
-                                color: const Color(0xFFE38B98),
-                              ),
-                              onPressed: () => setState(() => _isFav = !_isFav),
-                            ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 4),

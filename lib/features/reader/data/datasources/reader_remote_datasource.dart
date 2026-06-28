@@ -3,6 +3,7 @@ import 'package:novel_translator_mobile/core/constants/api_endpoints.dart';
 import 'package:novel_translator_mobile/core/data/models/paginated_mapper.dart';
 import 'package:novel_translator_mobile/core/domain/entities/paginated.dart';
 import 'package:novel_translator_mobile/core/errors/app_exception.dart';
+import 'package:novel_translator_mobile/features/reader/data/models/reading_progress_model.dart';
 import 'package:novel_translator_mobile/features/reader/data/models/reader_chapter_model.dart';
 import 'package:novel_translator_mobile/features/reader/domain/entities/chapter_summary.dart';
 
@@ -14,6 +15,8 @@ abstract interface class ReaderRemoteDataSource {
     required int page,
     required int limit,
   });
+
+  Future<ReadingProgressModel?> fetchReadingProgress(String novelId);
 
   Future<void> updateReadingProgress(
     String novelId,
@@ -68,6 +71,27 @@ class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
   }
 
   @override
+  Future<ReadingProgressModel?> fetchReadingProgress(String novelId) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.readingProgress(novelId),
+      );
+
+      return ReadingProgressModel.fromJson(res.data!);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404 &&
+          _errorCode(e) == 'reading_progress_not_found') {
+        return null;
+      }
+
+      throw NetworkException(
+        e.message ?? 'Failed to load reading progress',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
   Future<void> updateReadingProgress(
     String novelId,
     int episodeIndex, {
@@ -93,4 +117,12 @@ class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
     name: json['name'] as String? ?? '',
     isRead: json['is_read'] as bool? ?? false,
   );
+
+  String? _errorCode(DioException e) {
+    final data = e.response?.data;
+    if (data is! Map<String, dynamic>) return null;
+    final error = data['error'];
+    if (error is! Map<String, dynamic>) return null;
+    return error['code'] as String?;
+  }
 }

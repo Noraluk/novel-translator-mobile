@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
+import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
+import 'package:novel_translator_mobile/core/permissions/permission_providers.dart';
+import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
+import 'package:novel_translator_mobile/features/novel/presentation/providers/novel_detail_providers.dart';
 import 'package:novel_translator_mobile/features/reader/domain/entities/reader_chapter.dart';
 import 'package:novel_translator_mobile/features/reader/domain/usecases/update_reading_progress.dart';
 import 'package:novel_translator_mobile/features/reader/presentation/providers/reader_providers.dart';
@@ -24,6 +28,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
     this.language = '',
     this.initialParagraphIndex,
     this.initialScrollRatio,
+    this.initialIsFavourite = false,
   });
 
   final String novelId;
@@ -32,6 +37,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
   final String language;
   final int? initialParagraphIndex;
   final double? initialScrollRatio;
+  final bool initialIsFavourite;
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -46,7 +52,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   final List<GlobalKey> _paragraphKeys = [];
   Timer? _progressSaveDebounce;
   bool _chromeVisible = true;
-  bool _bookmarked = false;
+  late bool _isFavourite;
+  bool _savingFavourite = false;
   bool _restoredInitialPosition = false;
   bool _restoreScheduled = false;
   bool _isRestoringPosition = false;
@@ -60,6 +67,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _episodeIndex = widget.episodeIndex;
+    _isFavourite = widget.initialIsFavourite;
     _updateReadingProgress = ref.read(updateReadingProgressProvider);
     _scroll.addListener(_onScroll);
     unawaited(
@@ -209,6 +217,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     bool includeCurrentPosition = true,
   }) {
     if (immediate) _progressSaveDebounce?.cancel();
+    final permissions = ref.read(permissionPolicyProvider);
+    if (!permissions.can(AppCapability.saveReadingProgress)) {
+      return Future<void>.value();
+    }
 
     final currentRatio =
         scrollRatio ?? (includeCurrentPosition ? _currentScrollRatio() : null);
@@ -224,6 +236,32 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       paragraphIndex: currentParagraphIndex,
       scrollRatio: clampedRatio,
     ).catchError((Object _) {});
+  }
+
+  Future<void> _toggleFavourite() async {
+    if (_savingFavourite) return;
+    final permissions = ref.read(permissionPolicyProvider);
+    if (!permissions.can(AppCapability.toggleFavourite)) return;
+
+    final previous = _isFavourite;
+    setState(() {
+      _savingFavourite = true;
+      _isFavourite = !previous;
+    });
+
+    try {
+      await ref.read(toggleNovelFavoriteProvider)(widget.novelId);
+      ref.invalidate(novelDetailProvider(widget.novelId));
+      ref.invalidate(browseControllerProvider);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isFavourite = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to update favorite')),
+      );
+    } finally {
+      if (mounted) setState(() => _savingFavourite = false);
+    }
   }
 
   void _restoreInitialPosition(ReaderChapter chapter) {
@@ -285,6 +323,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   Widget build(BuildContext context) {
     final settings = ref.watch(readerSettingsProvider);
     final palette = ReaderPalette.of(settings.mode);
+    final permissions = ref.watch(permissionPolicyProvider);
+    final canViewFavourite = permissions.can(AppCapability.viewFavourite);
+    final canUseTranslation = permissions.can(AppCapability.useTranslation);
+    final canViewGeminiUsage = permissions.can(AppCapability.viewGeminiUsage);
     final chapterAsync = ref.watch(
       episodeContentProvider((
         novelId: widget.novelId,
@@ -353,8 +395,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                         palette: palette,
                         label: _label(),
                         title: chapter?.name ?? '',
+                        showTranslate: canUseTranslation,
                         onBack: () => unawaited(_pop()),
-                        onMore: () => ReaderSettingsSheet.show(context),
+                        onMore: () => ReaderSettingsSheet.show(
+                          context,
+                          showGeminiUsage: canViewGeminiUsage,
+                        ),
                       ),
                     ),
                   ),
@@ -373,7 +419,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                       palette: palette,
                       mode: settings.mode,
                       progress: progress,
-                      bookmarked: _bookmarked,
+                      showFavourite: canViewFavourite,
+                      isFavourite: _isFavourite,
                       hasPrev: _hasPrev,
                       hasNext: _hasNext,
                       onPrev: () => unawaited(_goToEpisode(_episodeIndex - 1)),
@@ -389,8 +436,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                       onToggleTheme: () => ref
                           .read(readerSettingsProvider.notifier)
                           .toggleMode(),
-                      onToggleBookmark: () =>
-                          setState(() => _bookmarked = !_bookmarked),
+                      onToggleFavourite: _savingFavourite
+                          ? () {}
+                          : () => unawaited(_toggleFavourite()),
                     ),
                   ),
                 ),

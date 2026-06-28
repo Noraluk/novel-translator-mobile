@@ -13,6 +13,7 @@ class Novel {
     required this.summary,
     required this.knownChapterCount,
     required this.lastUpdatedAt,
+    required this.isFavourite,
   });
 
   final String novelId;
@@ -28,4 +29,22 @@ class Novel {
   final String summary;
   final int knownChapterCount;
   final String lastUpdatedAt;
+  final bool isFavourite;
+
+  Novel copyWith({bool? isFavourite}) => Novel(
+    novelId: novelId,
+    novelTitle: novelTitle,
+    novelAuthor: novelAuthor,
+    novelSource: novelSource,
+    genre: genre,
+    novelStatus: novelStatus,
+    characterCount: characterCount,
+    novelCoverUrl: novelCoverUrl,
+    tags: tags,
+    language: language,
+    summary: summary,
+    knownChapterCount: knownChapterCount,
+    lastUpdatedAt: lastUpdatedAt,
+    isFavourite: isFavourite ?? this.isFavourite,
+  );
 }

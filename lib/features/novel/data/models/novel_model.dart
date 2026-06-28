@@ -5,6 +5,9 @@ import 'package:novel_translator_mobile/features/novel/domain/entities/novel.dar
 part 'novel_model.freezed.dart';
 part 'novel_model.g.dart';
 
+bool _boolFromJson(Object? value) =>
+    value == true || (value is String && value.toLowerCase() == 'true');
+
 @freezed
 abstract class NovelModel with _$NovelModel {
   const NovelModel._();
@@ -23,6 +26,9 @@ abstract class NovelModel with _$NovelModel {
     @Default('') String summary,
     @JsonKey(name: 'episode_count') required int knownChapterCount,
     @JsonKey(name: 'last_content_updated_at') @Default('') String lastUpdatedAt,
+    @JsonKey(name: 'is_favourite', fromJson: _boolFromJson)
+    @Default(false)
+    bool isFavourite,
   }) = _NovelModel;
 
   factory NovelModel.fromJson(Map<String, dynamic> json) =>
@@ -42,5 +48,6 @@ abstract class NovelModel with _$NovelModel {
     summary: summary,
     knownChapterCount: knownChapterCount,
     lastUpdatedAt: lastUpdatedAt,
+    isFavourite: isFavourite,
   );
 }

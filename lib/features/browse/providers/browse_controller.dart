@@ -59,6 +59,30 @@ class BrowseController extends AsyncNotifier<Paginated<Novel>> {
   }
 
   Future<void> refresh() => applyQuery(_query.copyWith(page: 1));
+
+  Future<void> toggleFavorite(String novelId) async {
+    final current = state.value;
+    if (current == null) return;
+
+    Paginated<Novel> flip(Paginated<Novel> page) => Paginated(
+      items: [
+        for (final novel in page.items)
+          novel.novelId == novelId
+              ? novel.copyWith(isFavourite: !novel.isFavourite)
+              : novel,
+      ],
+      page: page.page,
+    );
+
+    state = AsyncData(flip(current));
+    try {
+      await ref.read(toggleNovelFavoriteProvider)(novelId);
+    } catch (_) {
+      final latest = state.value;
+      if (latest != null) state = AsyncData(flip(latest));
+      rethrow;
+    }
+  }
 }
 
 final browseControllerProvider =

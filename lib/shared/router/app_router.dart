@@ -24,10 +24,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.novelDetail,
         name: AppRoutes.novelDetailName,
-        builder: (context, state) => NovelDetailScreen(
-          novelId: state.pathParameters['id']!,
-          language: state.extra is String ? state.extra! as String : '',
-        ),
+        builder: (context, state) {
+          final args = state.extra is NovelDetailArgs
+              ? state.extra! as NovelDetailArgs
+              : null;
+          return NovelDetailScreen(
+            novelId: state.pathParameters['id']!,
+            language:
+                args?.language ??
+                (state.extra is String ? state.extra! as String : ''),
+          );
+        },
       ),
 
       GoRoute(
@@ -45,6 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             language: args.language,
             initialParagraphIndex: args.initialParagraphIndex,
             initialScrollRatio: args.initialScrollRatio,
+            initialIsFavourite: args.initialIsFavourite,
           );
         },
       ),

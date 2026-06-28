@@ -18,6 +18,7 @@ class NovelDetail {
     required this.lastEpisodeName,
     required this.paragraphIndex,
     required this.scrollRatio,
+    required this.isFavourite,
   });
 
   final String novelId;
@@ -48,4 +49,5 @@ class NovelDetail {
   final String lastEpisodeName;
   final int? paragraphIndex;
   final double? scrollRatio;
+  final bool isFavourite;
 }

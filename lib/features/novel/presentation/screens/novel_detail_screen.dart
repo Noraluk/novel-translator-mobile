@@ -4,12 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
 import 'package:novel_translator_mobile/core/domain/entities/paginated.dart';
+import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
+import 'package:novel_translator_mobile/core/permissions/permission_providers.dart';
+import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
+import 'package:novel_translator_mobile/features/auth/presentation/providers/auth_controller.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/episode.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel_detail.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/providers/novel_detail_providers.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/widgets/episode_tile.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/widgets/novel_detail_header.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/widgets/novel_detail_skeleton.dart';
+import 'package:novel_translator_mobile/features/reader/domain/entities/reading_progress.dart';
+import 'package:novel_translator_mobile/features/reader/presentation/providers/reader_providers.dart';
 import 'package:novel_translator_mobile/shared/router/app_routes.dart';
 import 'package:novel_translator_mobile/shared/widgets/app_screen.dart';
 import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
@@ -45,11 +51,15 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
   PageInfo? _page;
   bool _loadingEpisodes = true;
   Object? _episodesError;
-  bool _newestFirst = false;
+  ReadingProgress? _readingProgress;
+  bool? _favoriteOverride;
+  bool _latestIsFavourite = false;
+  bool _savingFavorite = false;
 
   @override
   void initState() {
     super.initState();
+    _loadReadingProgress();
     _loadEpisodes(page: 1);
   }
 
@@ -93,6 +103,27 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
     }
   }
 
+  Future<void> _loadReadingProgress() async {
+    final user = await ref.read(authControllerProvider.future);
+    if (!mounted) return;
+    final canViewContinue = user != null;
+    if (!canViewContinue) {
+      setState(() => _readingProgress = null);
+      return;
+    }
+
+    try {
+      final progress = await ref.read(fetchReadingProgressProvider)(
+        widget.novelId,
+      );
+      if (!mounted) return;
+      setState(() => _readingProgress = progress);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _readingProgress = null);
+    }
+  }
+
   void _goToPage(int page) {
     final totalPages = _page?.totalPages ?? 1;
     final target = page.clamp(1, totalPages < 1 ? 1 : totalPages);
@@ -100,43 +131,22 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
     _loadEpisodes(page: target);
   }
 
-  Episode? _continueEpisode(NovelDetail detail, int total) {
+  Episode? _continueEpisode(ReadingProgress? progress, int total) {
+    if (progress == null) return null;
     if (_episodes.isEmpty && total <= 0) return null;
 
-    final lastEpisodeIndex = detail.lastEpisodeIndex;
-    if (lastEpisodeIndex != null) {
-      final maxIndex = total > 0 ? total - 1 : lastEpisodeIndex;
-      final targetIndex = lastEpisodeIndex.clamp(0, maxIndex);
-
-      for (final episode in _episodes) {
-        if (episode.index == targetIndex) return episode;
-      }
-
-      return Episode(
-        index: targetIndex,
-        name: detail.lastEpisodeName.isNotEmpty
-            ? detail.lastEpisodeName
-            : 'Episode ${targetIndex + 1}',
-        isRead: true,
-      );
-    }
-
-    if (detail.readEpisodeCount <= 0) {
-      return _episodes.isNotEmpty
-          ? _episodes.first
-          : const Episode(index: 0, name: 'Episode 1', isRead: false);
-    }
-
-    final maxIndex = total > 0 ? total - 1 : detail.readEpisodeCount - 1;
-    final lastReadIndex = (detail.readEpisodeCount - 1).clamp(0, maxIndex);
+    final maxIndex = total > 0 ? total - 1 : progress.episodeIndex;
+    final targetIndex = progress.episodeIndex.clamp(0, maxIndex);
 
     for (final episode in _episodes) {
-      if (episode.index == lastReadIndex) return episode;
+      if (episode.index == targetIndex) return episode;
     }
 
     return Episode(
-      index: lastReadIndex,
-      name: 'Episode ${lastReadIndex + 1}',
+      index: targetIndex,
+      name: progress.episodeName.isNotEmpty
+          ? progress.episodeName
+          : 'Episode ${targetIndex + 1}',
       isRead: true,
     );
   }
@@ -157,11 +167,38 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
         language: widget.language,
         initialParagraphIndex: initialParagraphIndex,
         initialScrollRatio: initialScrollRatio,
+        initialIsFavourite: _latestIsFavourite,
       ),
     );
     if (!mounted) return;
     ref.invalidate(novelDetailProvider(widget.novelId));
+    _loadReadingProgress();
     _loadEpisodes(page: _page?.page ?? 1);
+  }
+
+  Future<void> _toggleFavorite(bool current) async {
+    if (_savingFavorite) return;
+    final permissions = ref.read(permissionPolicyProvider);
+    if (!permissions.can(AppCapability.toggleFavourite)) return;
+
+    setState(() {
+      _savingFavorite = true;
+      _favoriteOverride = !current;
+    });
+
+    try {
+      await ref.read(toggleNovelFavoriteProvider)(widget.novelId);
+      ref.invalidate(novelDetailProvider(widget.novelId));
+      ref.invalidate(browseControllerProvider);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _favoriteOverride = current);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to update favorite')),
+      );
+    } finally {
+      if (mounted) setState(() => _savingFavorite = false);
+    }
   }
 
   void _toggleSheet() {
@@ -239,20 +276,28 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
     final total = detail.episodeCount > 0
         ? detail.episodeCount
         : (_page?.total ?? _episodes.length);
+    final permissions = ref.watch(permissionPolicyProvider);
+    final canViewFavourite = permissions.can(AppCapability.viewFavourite);
+    final canViewContinue = permissions.can(AppCapability.viewContinueReading);
     final readCount = detail.readEpisodeCount;
-    final continueEpisode = _continueEpisode(detail, total);
+    final isFavourite = _favoriteOverride ?? detail.isFavourite;
+    _latestIsFavourite = isFavourite;
+    final readingProgress = canViewContinue ? _readingProgress : null;
+    final continueEpisode = _continueEpisode(readingProgress, total);
+    final hasContinue = continueEpisode != null;
 
-    // Collapsed sheet rests right above the continue-reading bar, showing only
-    // the handle + "All chapters" hint. The chapters header / sorting /
-    // pagination scroll into view as the sheet is dragged up.
-    final collapsedPx = 118 + MediaQuery.of(context).padding.bottom;
+    // Collapsed sheet rests above the continue-reading bar when present;
+    // otherwise it sits at the bottom as a compact handle + "All chapters" peek.
+    final safeBottom = MediaQuery.of(context).padding.bottom;
+    final collapsedPx = hasContinue ? 118 + safeBottom : 44.0;
+    final minSheetFloor = hasContinue ? 0.12 : 0.045;
 
     return TranslateOnDoubleTap(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final stackH = constraints.maxHeight;
           _minSheet = stackH > 0
-              ? (collapsedPx / stackH).clamp(0.12, _maxSheet - 0.1)
+              ? (collapsedPx / stackH).clamp(minSheetFloor, _maxSheet - 0.1)
               : 0.3;
 
           return Stack(
@@ -268,7 +313,13 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _TopBar(onBack: _pop),
+                        _TopBar(
+                          showFavourite: canViewFavourite,
+                          isFavourite: isFavourite,
+                          savingFavourite: _savingFavorite,
+                          onBack: _pop,
+                          onToggleFavourite: () => _toggleFavorite(isFavourite),
+                        ),
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
@@ -295,31 +346,34 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
                   minChildSize: _minSheet,
                   maxChildSize: _maxSheet,
                   snap: true,
-                  builder: (context, scrollController) =>
-                      _buildSheet(readCount, total, scrollController),
+                  builder: (context, scrollController) => _buildSheet(
+                    readCount,
+                    total,
+                    scrollController,
+                    hasContinue: hasContinue,
+                  ),
                 ),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: _ContinueBar(
-                  episode: continueEpisode,
-                  readCount: readCount,
-                  total: total,
-                  language: widget.language,
-                  onRead: () {
-                    if (continueEpisode != null) {
+              if (hasContinue)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _ContinueBar(
+                    episode: continueEpisode,
+                    readCount: readCount,
+                    total: total,
+                    language: widget.language,
+                    onRead: () {
                       _openReader(
                         continueEpisode,
                         total,
-                        initialParagraphIndex: detail.paragraphIndex,
-                        initialScrollRatio: detail.scrollRatio,
+                        initialParagraphIndex: readingProgress!.paragraphIndex,
+                        initialScrollRatio: readingProgress.scrollRatio,
                       );
-                    }
-                  },
+                    },
+                  ),
                 ),
-              ),
             ],
           );
         },
@@ -330,8 +384,9 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
   Widget _buildSheet(
     int readCount,
     int total,
-    ScrollController scrollController,
-  ) {
+    ScrollController scrollController, {
+    required bool hasContinue,
+  }) {
     _listScroll = scrollController;
     return Container(
       decoration: const BoxDecoration(
@@ -358,7 +413,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Container(
                   width: 40,
                   height: 4,
@@ -401,7 +456,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: hasContinue ? 6 : 2),
               ],
             ),
           ),
@@ -411,14 +466,8 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-                    child: _ChaptersHeader(
-                      readCount: readCount,
-                      total: total,
-                      newestFirst: _newestFirst,
-                      onToggleOrder: () =>
-                          setState(() => _newestFirst = !_newestFirst),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                    child: _ChaptersHeader(readCount: readCount, total: total),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -482,20 +531,18 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
     }
 
     final total = _page?.total ?? _episodes.length;
-    final indexed = [for (final e in _episodes) (e.index + 1, e)];
-    final view = _newestFirst ? indexed.reversed.toList() : indexed;
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       sliver: SliverList.separated(
-        itemCount: view.length,
+        itemCount: _episodes.length,
         separatorBuilder: (_, _) =>
             const Divider(height: 1, thickness: 1, color: Color(0x14000000)),
         itemBuilder: (context, index) {
-          final (ordinal, episode) = view[index];
+          final episode = _episodes[index];
           return EpisodeTile(
             episode: episode,
-            ordinal: ordinal,
+            ordinal: episode.index + 1,
             language: widget.language,
             onTap: () => _openReader(episode, total),
           );
@@ -511,9 +558,19 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack});
+  const _TopBar({
+    required this.showFavourite,
+    required this.isFavourite,
+    required this.savingFavourite,
+    required this.onBack,
+    required this.onToggleFavourite,
+  });
 
+  final bool showFavourite;
+  final bool isFavourite;
+  final bool savingFavourite;
   final VoidCallback onBack;
+  final VoidCallback onToggleFavourite;
 
   @override
   Widget build(BuildContext context) {
@@ -525,8 +582,16 @@ class _TopBar extends StatelessWidget {
           _CircleButton(icon: Icons.arrow_back_ios_new_rounded, onTap: onBack),
           Row(
             children: [
-              _CircleButton(icon: Icons.bookmark_border_rounded, onTap: () {}),
-              const SizedBox(width: 8),
+              if (showFavourite) ...[
+                _CircleButton(
+                  icon: isFavourite
+                      ? Icons.favorite
+                      : Icons.favorite_border_rounded,
+                  color: isFavourite ? const Color(0xFFE38B98) : Colors.black87,
+                  onTap: savingFavourite ? null : onToggleFavourite,
+                ),
+                const SizedBox(width: 8),
+              ],
               _CircleButton(icon: Icons.more_horiz_rounded, onTap: () {}),
             ],
           ),
@@ -537,10 +602,11 @@ class _TopBar extends StatelessWidget {
 }
 
 class _CircleButton extends StatelessWidget {
-  const _CircleButton({required this.icon, required this.onTap});
+  const _CircleButton({required this.icon, required this.onTap, this.color});
 
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -552,7 +618,7 @@ class _CircleButton extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Icon(icon, size: 20, color: Colors.black87),
+          child: Icon(icon, size: 20, color: color ?? Colors.black87),
         ),
       ),
     );
@@ -560,64 +626,30 @@ class _CircleButton extends StatelessWidget {
 }
 
 class _ChaptersHeader extends StatelessWidget {
-  const _ChaptersHeader({
-    required this.readCount,
-    required this.total,
-    required this.newestFirst,
-    required this.onToggleOrder,
-  });
+  const _ChaptersHeader({required this.readCount, required this.total});
 
   final int readCount;
   final int total;
-  final bool newestFirst;
-  final VoidCallback onToggleOrder;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Chapters',
-                style: TextStyle(
-                  fontSize: AppFontSizes.displayHome,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '$readCount read · $total total',
-                style: const TextStyle(
-                  fontSize: AppFontSizes.caption,
-                  color: AppColors.muted,
-                ),
-              ),
-            ],
+        const Text(
+          'Chapters',
+          style: TextStyle(
+            fontSize: AppFontSizes.displayHome,
+            fontWeight: FontWeight.w800,
+            color: Colors.black87,
           ),
         ),
-        OutlinedButton.icon(
-          onPressed: onToggleOrder,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.black87,
-            side: const BorderSide(color: Color(0x33000000)),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            visualDensity: VisualDensity.compact,
-          ),
-          icon: const Icon(Icons.swap_vert_rounded, size: 16),
-          label: Text(
-            newestFirst ? 'Newest' : 'Oldest',
-            style: const TextStyle(
-              fontSize: AppFontSizes.caption,
-              fontWeight: FontWeight.w600,
-            ),
+        const SizedBox(height: 2),
+        Text(
+          '$readCount read · $total total',
+          style: const TextStyle(
+            fontSize: AppFontSizes.caption,
+            color: AppColors.muted,
           ),
         ),
       ],
@@ -791,7 +823,7 @@ class _ContinueBar extends StatelessWidget {
     required this.onRead,
   });
 
-  final Episode? episode;
+  final Episode episode;
   final int readCount;
   final int total;
   final String language;
@@ -835,28 +867,17 @@ class _ContinueBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                episode == null
-                    ? const Text(
-                        'Start reading',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: AppFontSizes.displaySubheading,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
-                        ),
-                      )
-                    : TranslatableText(
-                        episode!.name,
-                        sourceLanguage: language,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: AppFontSizes.displaySubheading,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
-                        ),
-                      ),
+                TranslatableText(
+                  episode.name,
+                  sourceLanguage: language,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: AppFontSizes.displaySubheading,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black87,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),

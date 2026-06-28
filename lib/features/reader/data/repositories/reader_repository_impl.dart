@@ -1,6 +1,7 @@
 import 'package:novel_translator_mobile/core/domain/entities/paginated.dart';
 import 'package:novel_translator_mobile/features/reader/data/datasources/reader_remote_datasource.dart';
 import 'package:novel_translator_mobile/features/reader/domain/entities/chapter_summary.dart';
+import 'package:novel_translator_mobile/features/reader/domain/entities/reading_progress.dart';
 import 'package:novel_translator_mobile/features/reader/domain/entities/reader_chapter.dart';
 import 'package:novel_translator_mobile/features/reader/domain/repositories/reader_repository.dart';
 
@@ -20,6 +21,12 @@ class ReaderRepositoryImpl implements ReaderRepository {
     required int page,
     required int limit,
   }) => _remote.fetchChapters(novelId, page: page, limit: limit);
+
+  @override
+  Future<ReadingProgress?> fetchReadingProgress(String novelId) async {
+    final model = await _remote.fetchReadingProgress(novelId);
+    return model?.toEntity();
+  }
 
   @override
   Future<void> updateReadingProgress(

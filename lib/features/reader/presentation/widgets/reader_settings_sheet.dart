@@ -7,13 +7,18 @@ import 'package:novel_translator_mobile/features/translator/domain/entities/gemi
 import 'package:novel_translator_mobile/features/translator/presentation/providers/translator_providers.dart';
 
 class ReaderSettingsSheet extends ConsumerWidget {
-  const ReaderSettingsSheet({super.key});
+  const ReaderSettingsSheet({super.key, required this.showGeminiUsage});
 
-  static Future<void> show(BuildContext context) {
+  final bool showGeminiUsage;
+
+  static Future<void> show(
+    BuildContext context, {
+    required bool showGeminiUsage,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => const ReaderSettingsSheet(),
+      builder: (_) => ReaderSettingsSheet(showGeminiUsage: showGeminiUsage),
     );
   }
 
@@ -71,10 +76,12 @@ class ReaderSettingsSheet extends ConsumerWidget {
               onChanged: notifier.setFont,
             ),
           ),
-          const SizedBox(height: 22),
-          Divider(height: 1, thickness: 1, color: palette.divider),
-          const SizedBox(height: 18),
-          _GeminiUsagePanel(palette: palette),
+          if (showGeminiUsage) ...[
+            const SizedBox(height: 22),
+            Divider(height: 1, thickness: 1, color: palette.divider),
+            const SizedBox(height: 18),
+            _GeminiUsagePanel(palette: palette),
+          ],
         ],
       ),
     );

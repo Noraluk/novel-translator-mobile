@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
+import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
+import 'package:novel_translator_mobile/core/permissions/permission_providers.dart';
 import 'package:novel_translator_mobile/features/home/presentation/widgets/section_header.dart';
 
 class ContinueReading extends ConsumerWidget {
@@ -8,6 +10,11 @@ class ContinueReading extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final permissions = ref.watch(permissionPolicyProvider);
+    if (!permissions.can(AppCapability.viewContinueReading)) {
+      return const SizedBox.shrink();
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
