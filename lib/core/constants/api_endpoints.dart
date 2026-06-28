@@ -16,11 +16,12 @@ class ApiEndpoints {
   static String novelEpisodes(String novelId) => '$novels/$novelId/episodes';
   static String novelEpisode(String novelId, int episodeIndex) =>
       '${novelEpisodes(novelId)}/$episodeIndex';
+  static String novelEpisodeTranslate(String novelId, int episodeIndex) =>
+      '${novelEpisode(novelId, episodeIndex)}/translate';
   static String toggleNovelFavorite(String novelId) =>
       '$novels/$novelId/favorite/toggle';
   static String readingProgress(String novelId) =>
       '$novels/$novelId/reading-progress';
-  static const String novelTranslate = '$novels/translate';
 
   //-- usage --//
   static const String geminiUsage = '/v1/usage/gemini';

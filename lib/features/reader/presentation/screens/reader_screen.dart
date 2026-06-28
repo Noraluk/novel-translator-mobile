@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
+import 'package:novel_translator_mobile/core/errors/app_exception.dart';
 import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
 import 'package:novel_translator_mobile/core/permissions/permission_providers.dart';
 import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
@@ -19,7 +20,6 @@ import 'package:novel_translator_mobile/features/reader/presentation/widgets/rea
 import 'package:novel_translator_mobile/features/reader/presentation/widgets/reader_top_bar.dart';
 import 'package:novel_translator_mobile/shared/app_messenger.dart';
 import 'package:novel_translator_mobile/shared/services/app_clipboard.dart';
-import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({
@@ -137,15 +137,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _tapResetTimer?.cancel();
     _tapCount += 1;
 
-    if (_tapCount >= 3) {
+    if (_tapCount >= 4) {
       _tapCount = 0;
-      unawaited(_translateChapter(chapter));
+      unawaited(_translateChapter(chapter, isRetry: true));
       return;
     }
 
     _tapResetTimer = Timer(const Duration(milliseconds: 320), () {
       if (!mounted) return;
       if (_tapCount == 1) setState(() => _chromeVisible = !_chromeVisible);
+      if (_tapCount == 3) {
+        unawaited(_translateChapter(chapter, isRetry: false));
+      }
       _tapCount = 0;
     });
   }
@@ -334,7 +337,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     );
   }
 
-  Future<void> _translateChapter(ReaderChapter? chapter) async {
+  Future<void> _translateChapter(
+    ReaderChapter? chapter, {
+    required bool isRetry,
+  }) async {
     if (_translatingChapter || chapter == null) return;
 
     final permissions = ref.read(permissionPolicyProvider);
@@ -348,17 +354,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
     setState(() => _translatingChapter = true);
     try {
-      final translated = await ref.read(translateChapterTextProvider)(text);
+      final translated = await ref.read(translateChapterTextProvider)(
+        widget.novelId,
+        chapter.episodeIndex,
+        text,
+        isRetry: isRetry,
+      );
       if (!mounted || translated.trim().isEmpty) return;
       setState(() {
         _translatedEpisodeIndex = chapter.episodeIndex;
         _translatedChapter = _translatedReaderChapter(chapter, translated);
       });
       if (_scroll.hasClients) _scroll.jumpTo(0);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       showAppMessage(
-        'try again',
+        e is AppException ? e.message : 'try again',
         icon: Icons.error_outline_rounded,
         accentColor: const Color(0xFFE38B98),
       );
@@ -481,7 +492,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         ? _translatedChapter
         : null;
     final displayedChapter = visibleChapter ?? chapter;
-    final showingTranslatedChapter = visibleChapter != null;
     if (displayedChapter != null) {
       _ensureParagraphKeys(displayedChapter.paragraphs.length);
       _restoreInitialPosition(displayedChapter);
@@ -523,8 +533,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                           : data,
                       palette: palette,
                       settings: settings,
-                      language: widget.language,
-                      translated: showingTranslatedChapter,
                       paragraphKeys: _paragraphKeys,
                     ),
                   ),
@@ -672,8 +680,6 @@ class _ChapterContent extends StatelessWidget {
     required this.chapter,
     required this.palette,
     required this.settings,
-    required this.language,
-    required this.translated,
     required this.paragraphKeys,
   });
 
@@ -681,8 +687,6 @@ class _ChapterContent extends StatelessWidget {
   final ReaderChapter chapter;
   final ReaderPalette palette;
   final ReaderSettings settings;
-  final String language;
-  final bool translated;
   final List<GlobalKey> paragraphKeys;
 
   @override
@@ -710,13 +714,7 @@ class _ChapterContent extends StatelessWidget {
             Padding(
               key: i < paragraphKeys.length ? paragraphKeys[i] : null,
               padding: const EdgeInsets.only(bottom: 18),
-              child: translated
-                  ? Text(chapter.paragraphs[i], style: bodyStyle)
-                  : TranslatableText(
-                      chapter.paragraphs[i],
-                      sourceLanguage: language,
-                      style: bodyStyle,
-                    ),
+              child: Text(chapter.paragraphs[i], style: bodyStyle),
             ),
           const SizedBox(height: 8),
           Center(

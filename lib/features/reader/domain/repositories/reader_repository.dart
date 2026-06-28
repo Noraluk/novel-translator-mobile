@@ -21,5 +21,10 @@ abstract interface class ReaderRepository {
     double? scrollRatio,
   });
 
-  Future<String> translateText(String text);
+  Future<String> translateText(
+    String novelId,
+    int episodeIndex,
+    String text, {
+    required bool isRetry,
+  });
 }

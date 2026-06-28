@@ -318,19 +318,23 @@ class _BrowseCardState extends ConsumerState<_BrowseCard> {
                         if (novel.summary.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: () => showTranslatedSummary(
                               context,
                               text: novel.summary,
                               sourceLanguage: novel.language,
                             ),
-                            child: TranslatableText(
-                              novel.summary,
-                              sourceLanguage: novel.language,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: AppFontSizes.caption,
-                                color: AppColors.muted,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: TranslatableText(
+                                novel.summary,
+                                sourceLanguage: novel.language,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: AppFontSizes.caption,
+                                  color: AppColors.muted,
+                                ),
                               ),
                             ),
                           ),

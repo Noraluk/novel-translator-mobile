@@ -42,5 +42,10 @@ class ReaderRepositoryImpl implements ReaderRepository {
   );
 
   @override
-  Future<String> translateText(String text) => _remote.translateText(text);
+  Future<String> translateText(
+    String novelId,
+    int episodeIndex,
+    String text, {
+    required bool isRetry,
+  }) => _remote.translateText(novelId, episodeIndex, text, isRetry: isRetry);
 }

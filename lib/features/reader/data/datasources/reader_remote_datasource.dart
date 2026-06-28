@@ -25,7 +25,12 @@ abstract interface class ReaderRemoteDataSource {
     double? scrollRatio,
   });
 
-  Future<String> translateText(String text);
+  Future<String> translateText(
+    String novelId,
+    int episodeIndex,
+    String text, {
+    required bool isRetry,
+  });
 }
 
 class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
@@ -115,14 +120,27 @@ class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
   }
 
   @override
-  Future<String> translateText(String text) async {
+  Future<String> translateText(
+    String novelId,
+    int episodeIndex,
+    String text, {
+    required bool isRetry,
+  }) async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
-        ApiEndpoints.novelTranslate,
-        data: {'text': text},
+        ApiEndpoints.novelEpisodeTranslate(novelId, episodeIndex),
+        data: {'text': text, 'is_retry': isRetry},
       );
       return res.data?['translated_text'] as String? ?? '';
     } on DioException catch (e) {
+      if (e.response?.statusCode == 429 &&
+          _errorCode(e) == 'translation_usage_exceeded') {
+        throw NetworkException(
+          'translation usage exceeded',
+          statusCode: e.response?.statusCode,
+        );
+      }
+
       throw NetworkException(
         e.message ?? 'Failed to translate chapter',
         statusCode: e.response?.statusCode,

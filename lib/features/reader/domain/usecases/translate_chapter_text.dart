@@ -5,8 +5,18 @@ class TranslateChapterText {
 
   final ReaderRepository repository;
 
-  Future<String> call(String text) {
+  Future<String> call(
+    String novelId,
+    int episodeIndex,
+    String text, {
+    required bool isRetry,
+  }) {
     if (text.trim().isEmpty) return Future.value('');
-    return repository.translateText(text);
+    return repository.translateText(
+      novelId,
+      episodeIndex,
+      text,
+      isRetry: isRetry,
+    );
   }
 }

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
-import 'package:novel_translator_mobile/core/permissions/permission_providers.dart';
 import 'package:novel_translator_mobile/features/translator/domain/entities/translation_language.dart';
 import 'package:novel_translator_mobile/features/translator/presentation/providers/translator_providers.dart';
 
@@ -28,15 +26,9 @@ class TranslatableText extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canUseTranslation = ref
-        .watch(permissionPolicyProvider)
-        .can(AppCapability.useTranslation);
     final enabled = ref.watch(translateTitlesProvider);
     final from = TranslationLanguage.fromCode(sourceLanguage);
-    if (!canUseTranslation ||
-        !enabled ||
-        text.trim().isEmpty ||
-        from == TranslationLanguage.thai) {
+    if (!enabled || text.trim().isEmpty || from == TranslationLanguage.thai) {
       return _text(text);
     }
 
