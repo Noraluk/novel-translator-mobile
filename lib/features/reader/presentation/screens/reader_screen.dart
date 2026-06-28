@@ -17,6 +17,8 @@ import 'package:novel_translator_mobile/features/reader/presentation/widgets/rea
 import 'package:novel_translator_mobile/features/reader/presentation/widgets/reader_settings_sheet.dart';
 import 'package:novel_translator_mobile/features/reader/presentation/widgets/reader_toc_sheet.dart';
 import 'package:novel_translator_mobile/features/reader/presentation/widgets/reader_top_bar.dart';
+import 'package:novel_translator_mobile/shared/app_messenger.dart';
+import 'package:novel_translator_mobile/shared/services/app_clipboard.dart';
 import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
@@ -51,6 +53,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   final ValueNotifier<double> _progress = ValueNotifier<double>(0);
   final List<GlobalKey> _paragraphKeys = [];
   Timer? _progressSaveDebounce;
+  Timer? _tapResetTimer;
   bool _chromeVisible = true;
   late bool _isFavourite;
   bool _savingFavourite = false;
@@ -58,7 +61,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   bool _restoreScheduled = false;
   bool _isRestoringPosition = false;
   bool _isLeaving = false;
+  bool _copyingChapter = false;
+  bool _translatingChapter = false;
   bool _allowPop = false;
+  int _tapCount = 0;
+  String? _clipboardBuffer;
+  int? _translatedEpisodeIndex;
+  ReaderChapter? _translatedChapter;
   int? _lastKnownParagraphIndex;
   double? _lastKnownScrollRatio;
 
@@ -94,6 +103,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     unawaited(_flushReadingProgress());
     WidgetsBinding.instance.removeObserver(this);
     _progressSaveDebounce?.cancel();
+    _tapResetTimer?.cancel();
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _progress.dispose();
@@ -123,7 +133,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   bool get _hasNext =>
       widget.totalChapters <= 0 || _episodeIndex < widget.totalChapters - 1;
 
-  void _toggleChrome() => setState(() => _chromeVisible = !_chromeVisible);
+  void _handleReaderTap(ReaderChapter? chapter) {
+    _tapResetTimer?.cancel();
+    _tapCount += 1;
+
+    if (_tapCount >= 3) {
+      _tapCount = 0;
+      unawaited(_translateChapter(chapter));
+      return;
+    }
+
+    _tapResetTimer = Timer(const Duration(milliseconds: 320), () {
+      if (!mounted) return;
+      if (_tapCount == 1) setState(() => _chromeVisible = !_chromeVisible);
+      _tapCount = 0;
+    });
+  }
 
   Future<void> _pop() async {
     if (_isLeaving) return;
@@ -146,6 +171,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     setState(() {
       _episodeIndex = index;
       _chromeVisible = true;
+      _translatedEpisodeIndex = null;
+      _translatedChapter = null;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     await _saveReadingProgress(
@@ -256,12 +283,128 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     } catch (_) {
       if (!mounted) return;
       setState(() => _isFavourite = previous);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to update favorite')),
+      showAppMessage(
+        'Failed to update favorite',
+        icon: Icons.error_outline_rounded,
+        accentColor: const Color(0xFFE38B98),
       );
     } finally {
       if (mounted) setState(() => _savingFavourite = false);
     }
+  }
+
+  String _chapterClipboardText(ReaderChapter chapter) {
+    final header = <String>[
+      _label(),
+      if (chapter.name.trim().isNotEmpty) chapter.name.trim(),
+    ].join('\n');
+    final body = chapter.paragraphs
+        .map((paragraph) => paragraph.trim())
+        .where((paragraph) => paragraph.isNotEmpty)
+        .join('\n\n');
+
+    if (body.isEmpty) return header;
+    return '$header\n\n$body';
+  }
+
+  String _chapterTranslationText(ReaderChapter chapter) {
+    final parts = <String>[
+      if (chapter.name.trim().isNotEmpty) chapter.name.trim(),
+      ...chapter.paragraphs.map((paragraph) => paragraph.trim()),
+    ].where((part) => part.isNotEmpty);
+    return parts.join('\n');
+  }
+
+  ReaderChapter _translatedReaderChapter(
+    ReaderChapter source,
+    String translatedText,
+  ) {
+    final lines = [
+      for (final line in translatedText.split('\n'))
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    if (lines.isEmpty) return source;
+
+    final translatedName = lines.length > 1 ? lines.first : source.name;
+    final paragraphs = lines.length > 1 ? lines.skip(1).toList() : lines;
+    return ReaderChapter(
+      episodeIndex: source.episodeIndex,
+      name: translatedName,
+      paragraphs: paragraphs,
+    );
+  }
+
+  Future<void> _translateChapter(ReaderChapter? chapter) async {
+    if (_translatingChapter || chapter == null) return;
+
+    final permissions = ref.read(permissionPolicyProvider);
+    if (!permissions.can(AppCapability.useTranslation)) {
+      showUnauthorizedMessage();
+      return;
+    }
+
+    final text = _chapterTranslationText(chapter);
+    if (text.trim().isEmpty) return;
+
+    setState(() => _translatingChapter = true);
+    try {
+      final translated = await ref.read(translateChapterTextProvider)(text);
+      if (!mounted || translated.trim().isEmpty) return;
+      setState(() {
+        _translatedEpisodeIndex = chapter.episodeIndex;
+        _translatedChapter = _translatedReaderChapter(chapter, translated);
+      });
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    } catch (_) {
+      if (!mounted) return;
+      showAppMessage(
+        'try again',
+        icon: Icons.error_outline_rounded,
+        accentColor: const Color(0xFFE38B98),
+      );
+    } finally {
+      if (mounted) setState(() => _translatingChapter = false);
+    }
+  }
+
+  Future<void> _copyChapter(
+    ReaderChapter? chapter, {
+    required bool append,
+  }) async {
+    if (_copyingChapter || chapter == null) return;
+
+    setState(() => _copyingChapter = true);
+    try {
+      final text = _chapterClipboardText(chapter);
+      final nextText = append ? _appendClipboardText(text) : text;
+      await AppClipboard.setText(nextText);
+      _clipboardBuffer = nextText;
+      if (!mounted) return;
+      showAppMessage(
+        append
+            ? 'Appended ${_label()} to clipboard'
+            : 'Copied ${_label()} to clipboard',
+        icon: append
+            ? Icons.playlist_add_check_rounded
+            : Icons.content_copy_rounded,
+        accentColor: const Color(0xFF8FBE8F),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showAppMessage(
+        'Failed to copy chapter',
+        icon: Icons.error_outline_rounded,
+        accentColor: const Color(0xFFE38B98),
+      );
+    } finally {
+      if (mounted) setState(() => _copyingChapter = false);
+    }
+  }
+
+  String _appendClipboardText(String text) {
+    final existing = _clipboardBuffer?.trimRight();
+    if (existing == null || existing.isEmpty) return text;
+    return '$existing\n\n$text';
   }
 
   void _restoreInitialPosition(ReaderChapter chapter) {
@@ -325,7 +468,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final palette = ReaderPalette.of(settings.mode);
     final permissions = ref.watch(permissionPolicyProvider);
     final canViewFavourite = permissions.can(AppCapability.viewFavourite);
-    final canUseTranslation = permissions.can(AppCapability.useTranslation);
     final canViewGeminiUsage = permissions.can(AppCapability.viewGeminiUsage);
     final chapterAsync = ref.watch(
       episodeContentProvider((
@@ -335,9 +477,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     );
 
     final chapter = chapterAsync.asData?.value;
-    if (chapter != null) {
-      _ensureParagraphKeys(chapter.paragraphs.length);
-      _restoreInitialPosition(chapter);
+    final visibleChapter = _translatedEpisodeIndex == chapter?.episodeIndex
+        ? _translatedChapter
+        : null;
+    final displayedChapter = visibleChapter ?? chapter;
+    final showingTranslatedChapter = visibleChapter != null;
+    if (displayedChapter != null) {
+      _ensureParagraphKeys(displayedChapter.paragraphs.length);
+      _restoreInitialPosition(displayedChapter);
     }
 
     return PopScope(
@@ -356,7 +503,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
               Positioned.fill(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: _toggleChrome,
+                  onTap: () => _handleReaderTap(chapter),
                   child: chapterAsync.when(
                     loading: () => _LoadingView(palette: palette),
                     error: (error, _) => _ErrorView(
@@ -371,12 +518,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                     ),
                     data: (data) => _ChapterContent(
                       scroll: _scroll,
-                      chapter: data,
+                      chapter: _translatedEpisodeIndex == data.episodeIndex
+                          ? (_translatedChapter ?? data)
+                          : data,
                       palette: palette,
                       settings: settings,
                       language: widget.language,
+                      translated: showingTranslatedChapter,
                       paragraphKeys: _paragraphKeys,
                     ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: _translatingChapter ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: _TranslatingOverlay(palette: palette),
                   ),
                 ),
               ),
@@ -394,9 +553,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                       child: ReaderTopBar(
                         palette: palette,
                         label: _label(),
-                        title: chapter?.name ?? '',
-                        showTranslate: canUseTranslation,
+                        title: displayedChapter?.name ?? '',
                         onBack: () => unawaited(_pop()),
+                        onCopy: () => unawaited(
+                          _copyChapter(displayedChapter, append: false),
+                        ),
+                        onAppendCopy: () => unawaited(
+                          _copyChapter(displayedChapter, append: true),
+                        ),
                         onMore: () => ReaderSettingsSheet.show(
                           context,
                           showGeminiUsage: canViewGeminiUsage,
@@ -451,6 +615,57 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   }
 }
 
+class _TranslatingOverlay extends StatelessWidget {
+  const _TranslatingOverlay({required this.palette});
+
+  final ReaderPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.barColor.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: palette.divider),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: palette.accent,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'กำลังแปลภาษา...',
+                style: TextStyle(
+                  fontSize: AppFontSizes.body,
+                  fontWeight: FontWeight.w700,
+                  color: palette.titleText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ChapterContent extends StatelessWidget {
   const _ChapterContent({
     required this.scroll,
@@ -458,6 +673,7 @@ class _ChapterContent extends StatelessWidget {
     required this.palette,
     required this.settings,
     required this.language,
+    required this.translated,
     required this.paragraphKeys,
   });
 
@@ -466,6 +682,7 @@ class _ChapterContent extends StatelessWidget {
   final ReaderPalette palette;
   final ReaderSettings settings;
   final String language;
+  final bool translated;
   final List<GlobalKey> paragraphKeys;
 
   @override
@@ -493,11 +710,13 @@ class _ChapterContent extends StatelessWidget {
             Padding(
               key: i < paragraphKeys.length ? paragraphKeys[i] : null,
               padding: const EdgeInsets.only(bottom: 18),
-              child: TranslatableText(
-                chapter.paragraphs[i],
-                sourceLanguage: language,
-                style: bodyStyle,
-              ),
+              child: translated
+                  ? Text(chapter.paragraphs[i], style: bodyStyle)
+                  : TranslatableText(
+                      chapter.paragraphs[i],
+                      sourceLanguage: language,
+                      style: bodyStyle,
+                    ),
             ),
           const SizedBox(height: 8),
           Center(

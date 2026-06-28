@@ -4,6 +4,7 @@ import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/errors/app_exception.dart';
 import 'package:novel_translator_mobile/features/auth/domain/entities/social_provider.dart';
 import 'package:novel_translator_mobile/features/auth/presentation/providers/auth_controller.dart';
+import 'package:novel_translator_mobile/shared/app_messenger.dart';
 
 class OnboardingAuthSheet extends ConsumerWidget {
   const OnboardingAuthSheet({required this.onStartReading, super.key});
@@ -30,7 +31,6 @@ class OnboardingAuthSheet extends ConsumerWidget {
     WidgetRef ref,
     SocialProvider provider,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final rootNavigator = Navigator.of(context, rootNavigator: true);
 
@@ -48,13 +48,22 @@ class OnboardingAuthSheet extends ConsumerWidget {
     if (state.hasError) {
       if (state.error is CancelledByUserException) return;
       navigator.pop();
-      messenger.showSnackBar(
-        SnackBar(content: Text('Sign-in failed: ${state.error}')),
+      showAppMessage(
+        'Sign-in failed: ${state.error}',
+        icon: Icons.error_outline_rounded,
+        accentColor: const Color(0xFFE38B98),
       );
     } else if (state.value != null) {
       navigator.pop();
       onStartReading();
     }
+  }
+
+  Future<void> _continueAsGuest(BuildContext context, WidgetRef ref) async {
+    await ref.read(authControllerProvider.notifier).signOut();
+    if (!context.mounted) return;
+    Navigator.of(context).pop();
+    onStartReading();
   }
 
   @override
@@ -97,12 +106,7 @@ class OnboardingAuthSheet extends ConsumerWidget {
               width: double.infinity,
               height: 56,
               child: ElevatedButton(
-                onPressed: isBusy
-                    ? null
-                    : () {
-                        Navigator.of(context).pop();
-                        onStartReading();
-                      },
+                onPressed: isBusy ? null : () => _continueAsGuest(context, ref),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.sage,
                   foregroundColor: Colors.white,

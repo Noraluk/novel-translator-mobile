@@ -7,6 +7,7 @@ import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
 import 'package:novel_translator_mobile/core/permissions/permission_providers.dart';
 import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel.dart';
+import 'package:novel_translator_mobile/shared/app_messenger.dart';
 import 'package:novel_translator_mobile/shared/router/app_routes.dart';
 import 'package:novel_translator_mobile/shared/widgets/skeleton.dart';
 import 'package:novel_translator_mobile/shared/widgets/translatable_text.dart';
@@ -164,8 +165,10 @@ class _BrowseCardState extends ConsumerState<_BrowseCard> {
           .toggleFavorite(widget.novel.novelId);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to update favorite')),
+      showAppMessage(
+        'Failed to update favorite',
+        icon: Icons.error_outline_rounded,
+        accentColor: const Color(0xFFE38B98),
       );
     } finally {
       if (mounted) setState(() => _savingFavorite = false);

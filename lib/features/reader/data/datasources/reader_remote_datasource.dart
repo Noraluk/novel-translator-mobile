@@ -24,6 +24,8 @@ abstract interface class ReaderRemoteDataSource {
     int? paragraphIndex,
     double? scrollRatio,
   });
+
+  Future<String> translateText(String text);
 }
 
 class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
@@ -107,6 +109,22 @@ class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
     } on DioException catch (e) {
       throw NetworkException(
         e.message ?? 'Failed to update reading progress',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
+  Future<String> translateText(String text) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        ApiEndpoints.novelTranslate,
+        data: {'text': text},
+      );
+      return res.data?['translated_text'] as String? ?? '';
+    } on DioException catch (e) {
+      throw NetworkException(
+        e.message ?? 'Failed to translate chapter',
         statusCode: e.response?.statusCode,
       );
     }

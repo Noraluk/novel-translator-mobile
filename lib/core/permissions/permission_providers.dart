@@ -5,9 +5,10 @@ import 'package:novel_translator_mobile/core/permissions/permission_policy.dart'
 import 'package:novel_translator_mobile/features/auth/presentation/providers/auth_controller.dart';
 
 final appRoleProvider = Provider<AppRole>((ref) {
-  final user = ref.watch(authControllerProvider).value;
+  final authState = ref.watch(authControllerProvider);
+  final user = authState.value;
   final token = ref.watch(authTokenProvider);
-  return user != null && token != null && token.isNotEmpty
+  return authState.hasValue && user != null && token != null && token.isNotEmpty
       ? AppRole.user
       : AppRole.guest;
 });

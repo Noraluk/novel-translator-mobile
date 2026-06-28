@@ -9,6 +9,7 @@ import 'package:novel_translator_mobile/features/reader/domain/usecases/fetch_ch
 import 'package:novel_translator_mobile/features/reader/domain/usecases/fetch_episode_content.dart';
 import 'package:novel_translator_mobile/features/reader/domain/usecases/fetch_reading_progress.dart';
 import 'package:novel_translator_mobile/features/reader/domain/usecases/update_reading_progress.dart';
+import 'package:novel_translator_mobile/features/reader/domain/usecases/translate_chapter_text.dart';
 
 final _readerRemoteDataSourceProvider = Provider<ReaderRemoteDataSource>(
   (ref) => ReaderRemoteDataSourceImpl(ref.watch(dioProvider)),
@@ -32,6 +33,10 @@ final fetchReadingProgressProvider = Provider(
 
 final updateReadingProgressProvider = Provider(
   (ref) => UpdateReadingProgress(ref.watch(readerRepositoryProvider)),
+);
+
+final translateChapterTextProvider = Provider(
+  (ref) => TranslateChapterText(ref.watch(readerRepositoryProvider)),
 );
 
 typedef EpisodeContentRef = ({String novelId, int episodeIndex});

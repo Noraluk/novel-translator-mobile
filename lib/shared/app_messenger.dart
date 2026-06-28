@@ -6,17 +6,14 @@ final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
 
 DateTime? _lastUnauthorizedAt;
 
-/// Shows a single, debounced "no access" snackbar when an API returns 401.
-void showUnauthorizedMessage() {
+void showAppMessage(
+  String message, {
+  IconData icon = Icons.info_outline_rounded,
+  Color accentColor = const Color(0xFFE0A93B),
+  Duration duration = const Duration(seconds: 3),
+}) {
   final messenger = scaffoldMessengerKey.currentState;
   if (messenger == null) return;
-
-  final now = DateTime.now();
-  if (_lastUnauthorizedAt != null &&
-      now.difference(_lastUnauthorizedAt!) < const Duration(seconds: 4)) {
-    return;
-  }
-  _lastUnauthorizedAt = now;
 
   messenger
     ..hideCurrentSnackBar()
@@ -25,20 +22,18 @@ void showUnauthorizedMessage() {
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF2B2B30),
         elevation: 6,
-        duration: const Duration(seconds: 4),
+        duration: duration,
         margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-        content: const Row(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        content: Row(
           children: [
-            Icon(Icons.lock_outline_rounded, color: Color(0xFFE0A93B), size: 20),
-            SizedBox(width: 12),
+            Icon(icon, color: accentColor, size: 20),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
-                "You don't have access to this",
-                style: TextStyle(
+                message,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
@@ -49,4 +44,20 @@ void showUnauthorizedMessage() {
         ),
       ),
     );
+}
+
+/// Shows a single, debounced "no access" snackbar when an API returns 401.
+void showUnauthorizedMessage() {
+  final now = DateTime.now();
+  if (_lastUnauthorizedAt != null &&
+      now.difference(_lastUnauthorizedAt!) < const Duration(seconds: 4)) {
+    return;
+  }
+  _lastUnauthorizedAt = now;
+
+  showAppMessage(
+    "You don't have access to this",
+    icon: Icons.lock_outline_rounded,
+    duration: const Duration(seconds: 4),
+  );
 }

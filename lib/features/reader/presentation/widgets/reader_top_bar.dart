@@ -1,31 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
 import 'package:novel_translator_mobile/features/reader/presentation/widgets/reader_palette.dart';
-import 'package:novel_translator_mobile/features/translator/presentation/providers/translator_providers.dart';
 
-class ReaderTopBar extends ConsumerWidget {
+class ReaderTopBar extends StatelessWidget {
   const ReaderTopBar({
     super.key,
     required this.palette,
     required this.label,
     required this.title,
-    required this.showTranslate,
     required this.onBack,
+    required this.onCopy,
+    required this.onAppendCopy,
     required this.onMore,
   });
 
   final ReaderPalette palette;
   final String label;
   final String title;
-  final bool showTranslate;
   final VoidCallback onBack;
+  final VoidCallback onCopy;
+  final VoidCallback onAppendCopy;
   final VoidCallback onMore;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final translating = ref.watch(translateTitlesProvider);
-
+  Widget build(BuildContext context) {
     return Container(
       color: palette.barColor,
       padding: const EdgeInsets.fromLTRB(4, 6, 8, 8),
@@ -64,16 +62,17 @@ class ReaderTopBar extends ConsumerWidget {
               ],
             ),
           ),
-          if (showTranslate) ...[
-            const SizedBox(width: 6),
-            _TranslateButton(
-              palette: palette,
-              active: translating,
-              onTap: () => ref.read(translateTitlesProvider.notifier).toggle(),
+          const SizedBox(width: 6),
+          Tooltip(
+            message: 'Copy chapter',
+            child: _IconButton(
+              icon: Icons.content_copy_rounded,
+              color: palette.icon,
+              onTap: onCopy,
+              onLongPress: onAppendCopy,
             ),
-            const SizedBox(width: 6),
-          ] else
-            const SizedBox(width: 6),
+          ),
+          const SizedBox(width: 6),
           _IconButton(
             icon: Icons.more_horiz_rounded,
             color: palette.icon,
@@ -86,48 +85,19 @@ class ReaderTopBar extends ConsumerWidget {
   }
 }
 
-class _TranslateButton extends StatelessWidget {
-  const _TranslateButton({
-    required this.palette,
-    required this.active,
-    required this.onTap,
-  });
-
-  final ReaderPalette palette;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = active ? palette.accent : palette.accent.withValues(alpha: 0.16);
-    final fg = active ? palette.onAccent : palette.accent;
-
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(9),
-          child: Icon(Icons.translate_rounded, size: 20, color: fg),
-        ),
-      ),
-    );
-  }
-}
-
 class _IconButton extends StatelessWidget {
   const _IconButton({
     required this.icon,
     required this.color,
     required this.onTap,
+    this.onLongPress,
     this.badge = false,
   });
 
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final bool badge;
 
   @override
@@ -138,6 +108,7 @@ class _IconButton extends StatelessWidget {
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(9),
           child: Stack(

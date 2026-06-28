@@ -20,4 +20,6 @@ abstract interface class ReaderRepository {
     int? paragraphIndex,
     double? scrollRatio,
   });
+
+  Future<String> translateText(String text);
 }

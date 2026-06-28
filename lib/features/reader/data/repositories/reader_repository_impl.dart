@@ -40,4 +40,7 @@ class ReaderRepositoryImpl implements ReaderRepository {
     paragraphIndex: paragraphIndex,
     scrollRatio: scrollRatio,
   );
+
+  @override
+  Future<String> translateText(String text) => _remote.translateText(text);
 }

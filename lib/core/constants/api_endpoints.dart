@@ -20,6 +20,7 @@ class ApiEndpoints {
       '$novels/$novelId/favorite/toggle';
   static String readingProgress(String novelId) =>
       '$novels/$novelId/reading-progress';
+  static const String novelTranslate = '$novels/translate';
 
   //-- usage --//
   static const String geminiUsage = '/v1/usage/gemini';
