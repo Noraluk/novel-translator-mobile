@@ -15,8 +15,14 @@ class ReadingProgressModel {
 
   factory ReadingProgressModel.fromJson(Map<String, dynamic> json) {
     return ReadingProgressModel(
-      episodeIndex: (json['episode_index'] as num?)?.toInt() ?? 0,
-      episodeName: json['episode_name'] as String? ?? '',
+      episodeIndex:
+          (json['last_episode_index'] as num?)?.toInt() ??
+          (json['episode_index'] as num?)?.toInt() ??
+          0,
+      episodeName:
+          json['last_episode_name'] as String? ??
+          json['episode_name'] as String? ??
+          '',
       paragraphIndex: (json['paragraph_index'] as num?)?.toInt(),
       scrollRatio: (json['scroll_ratio'] as num?)?.toDouble(),
     );

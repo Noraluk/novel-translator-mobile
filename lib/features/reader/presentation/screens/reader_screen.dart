@@ -7,6 +7,7 @@ import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart
 import 'package:novel_translator_mobile/core/errors/app_exception.dart';
 import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
 import 'package:novel_translator_mobile/core/permissions/permission_providers.dart';
+import 'package:novel_translator_mobile/features/auth/presentation/providers/auth_controller.dart';
 import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
 import 'package:novel_translator_mobile/features/novel/presentation/providers/novel_detail_providers.dart';
 import 'package:novel_translator_mobile/features/reader/domain/entities/reader_chapter.dart';
@@ -50,6 +51,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   final _scroll = ScrollController();
   late int _episodeIndex;
   late final UpdateReadingProgress _updateReadingProgress;
+  late final Future<void> _authReady;
   final ValueNotifier<double> _progress = ValueNotifier<double>(0);
   final List<GlobalKey> _paragraphKeys = [];
   Timer? _progressSaveDebounce;
@@ -64,6 +66,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   bool _copyingChapter = false;
   bool _translatingChapter = false;
   bool _allowPop = false;
+  bool _canSaveReadingProgress = false;
   int _tapCount = 0;
   String? _clipboardBuffer;
   int? _translatedEpisodeIndex;
@@ -78,6 +81,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _episodeIndex = widget.episodeIndex;
     _isFavourite = widget.initialIsFavourite;
     _updateReadingProgress = ref.read(updateReadingProgressProvider);
+    _authReady = ref
+        .read(authControllerProvider.future)
+        .then<void>((_) {})
+        .catchError((Object _) {});
+    _canSaveReadingProgress = ref
+        .read(permissionPolicyProvider)
+        .can(AppCapability.saveReadingProgress);
     _scroll.addListener(_onScroll);
     unawaited(
       _saveReadingProgress(
@@ -245,11 +255,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     int? paragraphIndex,
     double? scrollRatio,
     bool includeCurrentPosition = true,
-  }) {
+  }) async {
     if (immediate) _progressSaveDebounce?.cancel();
-    final permissions = ref.read(permissionPolicyProvider);
-    if (!permissions.can(AppCapability.saveReadingProgress)) {
-      return Future<void>.value();
+
+    await _authReady;
+
+    if (!_canSaveReadingProgress) {
+      return;
     }
 
     final currentRatio =
@@ -478,6 +490,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final settings = ref.watch(readerSettingsProvider);
     final palette = ReaderPalette.of(settings.mode);
     final permissions = ref.watch(permissionPolicyProvider);
+    _canSaveReadingProgress = permissions.can(AppCapability.saveReadingProgress);
     final canViewFavourite = permissions.can(AppCapability.viewFavourite);
     final canViewGeminiUsage = permissions.can(AppCapability.viewGeminiUsage);
     final chapterAsync = ref.watch(

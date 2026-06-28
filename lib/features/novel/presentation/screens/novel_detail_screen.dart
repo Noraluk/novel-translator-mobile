@@ -160,6 +160,12 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
     int? initialParagraphIndex,
     double? initialScrollRatio,
   }) async {
+    ref.invalidate(
+      episodeContentProvider((
+        novelId: widget.novelId,
+        episodeIndex: episode.index,
+      )),
+    );
     await context.pushNamed(
       AppRoutes.readerName,
       pathParameters: {'id': widget.novelId, 'episode': '${episode.index}'},
