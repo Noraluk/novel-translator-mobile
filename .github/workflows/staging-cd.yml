@@ -103,6 +103,7 @@ jobs:
         id: version
         run: |
           chmod +x scripts/bump-pubspec-version.sh
+          git pull --rebase origin ${{ github.ref_name }}
           new_version="$(scripts/bump-pubspec-version.sh '${{ inputs.bump }}')"
           echo "version=$new_version" >> "$GITHUB_OUTPUT"
           echo "APP_VERSION=$new_version" >> "$GITHUB_ENV"
@@ -113,6 +114,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add pubspec.yaml
+          if git diff --cached --quiet; then
+            echo "No version changes to commit."
+            exit 0
+          fi
           git commit -m "chore: bump staging version to $APP_VERSION [skip ci]"
           git push origin HEAD:${{ github.ref_name }}
 
