@@ -1,0 +1,139 @@
+name: Staging CD
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump to apply before upload
+        required: true
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - none
+      build_mode:
+        description: Android build mode
+        required: true
+        type: choice
+        default: debug
+        options:
+          - debug
+          - release
+      groups:
+        description: Firebase App Distribution tester groups
+        required: true
+        default: testers
+      release_notes:
+        description: Optional release notes
+        required: false
+        default: ""
+
+concurrency:
+  group: staging-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_CHANNEL: stable
+  FLUTTER_VERSION: 3.44.1
+  FIREBASE_APP_ID: 1:540080619544:android:5d7f35c974aaa84189c36d
+  FIREBASE_TOOLS_VERSION: 15.19.1
+
+jobs:
+  distribute:
+    name: Build and distribute staging APK
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@${{ env.FIREBASE_TOOLS_VERSION }}
+
+      - name: Restore Android and Firebase config
+        env:
+          ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+          ANDROID_SECRETS_XML: ${{ secrets.ANDROID_SECRETS_XML }}
+          APP_CONFIG_JSON: ${{ secrets.APP_CONFIG_JSON }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          test -n "$ANDROID_GOOGLE_SERVICES_JSON"
+          test -n "$ANDROID_SECRETS_XML"
+          test -n "$APP_CONFIG_JSON"
+          test -n "$FIREBASE_SERVICE_ACCOUNT_JSON"
+
+          mkdir -p android/app/src/main/res/values config
+          printf '%s' "$ANDROID_GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          printf '%s' "$ANDROID_SECRETS_XML" > android/app/src/main/res/values/secrets.xml
+          printf '%s' "$APP_CONFIG_JSON" > config/app-config.json
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
+
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Bump pubspec version
+        id: version
+        run: |
+          chmod +x scripts/bump-pubspec-version.sh
+          new_version="$(scripts/bump-pubspec-version.sh '${{ inputs.bump }}')"
+          echo "version=$new_version" >> "$GITHUB_OUTPUT"
+          echo "APP_VERSION=$new_version" >> "$GITHUB_ENV"
+
+      - name: Commit version bump
+        if: ${{ inputs.bump != 'none' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pubspec.yaml
+          git commit -m "chore: bump staging version to $APP_VERSION [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run code generation
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build APK
+        run: flutter build apk --${{ inputs.build_mode }} --dart-define-from-file=config/app-config.json
+
+      - name: Distribute APK
+        env:
+          GROUPS: ${{ inputs.groups }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          apk_path="build/app/outputs/flutter-apk/app-${{ inputs.build_mode }}.apk"
+          notes="$RELEASE_NOTES"
+          if [ -z "$notes" ]; then
+            notes="Staging $APP_VERSION from ${GITHUB_SHA::7}"
+          fi
+
+          firebase appdistribution:distribute "$apk_path" \
+            --app "$FIREBASE_APP_ID" \
+            --groups "$GROUPS" \
+            --release-notes "$notes"
