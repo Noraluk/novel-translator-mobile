@@ -96,6 +96,9 @@ jobs:
 
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
+      - name: Generate Firebase options
+        run: bash scripts/write-firebase-options-from-google-services.sh
+
       - name: Bump pubspec version
         id: version
         run: |
