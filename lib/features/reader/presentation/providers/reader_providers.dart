@@ -41,8 +41,8 @@ final translateChapterTextProvider = Provider(
 
 typedef EpisodeContentRef = ({String novelId, int episodeIndex});
 
-final episodeContentProvider =
-    FutureProvider.autoDispose.family<ReaderChapter, EpisodeContentRef>(
+final episodeContentProvider = FutureProvider.autoDispose
+    .family<ReaderChapter, EpisodeContentRef>(
       (ref, arg) =>
           ref.watch(fetchEpisodeContentProvider)(arg.novelId, arg.episodeIndex),
     );

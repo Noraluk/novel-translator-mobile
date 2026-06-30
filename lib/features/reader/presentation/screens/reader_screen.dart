@@ -490,7 +490,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final settings = ref.watch(readerSettingsProvider);
     final palette = ReaderPalette.of(settings.mode);
     final permissions = ref.watch(permissionPolicyProvider);
-    _canSaveReadingProgress = permissions.can(AppCapability.saveReadingProgress);
+    _canSaveReadingProgress = permissions.can(
+      AppCapability.saveReadingProgress,
+    );
     final canViewFavourite = permissions.can(AppCapability.viewFavourite);
     final canViewGeminiUsage = permissions.can(AppCapability.viewGeminiUsage);
     final chapterAsync = ref.watch(

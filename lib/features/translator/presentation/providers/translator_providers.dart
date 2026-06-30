@@ -64,13 +64,15 @@ final cachedTranslationProvider =
       return ref.read(translateTextProvider)(req.text, from: req.from);
     });
 
-final _geminiUsageRemoteDataSourceProvider = Provider<GeminiUsageRemoteDataSource>(
-  (ref) => GeminiUsageRemoteDataSource(ref.watch(dioProvider)),
-);
+final _geminiUsageRemoteDataSourceProvider =
+    Provider<GeminiUsageRemoteDataSource>(
+      (ref) => GeminiUsageRemoteDataSource(ref.watch(dioProvider)),
+    );
 
 final geminiUsageRepositoryProvider = Provider<GeminiUsageRepository>(
-  (ref) =>
-      GeminiUsageRepositoryImpl(ref.watch(_geminiUsageRemoteDataSourceProvider)),
+  (ref) => GeminiUsageRepositoryImpl(
+    ref.watch(_geminiUsageRemoteDataSourceProvider),
+  ),
 );
 
 final fetchGeminiUsageProvider = Provider(

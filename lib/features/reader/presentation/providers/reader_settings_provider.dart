@@ -63,9 +63,7 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   void decreaseFont() => _setFontScale(state.fontScale - _step);
 
   void _setFontScale(double value) {
-    state = state.copyWith(
-      fontScale: value.clamp(minFontScale, maxFontScale),
-    );
+    state = state.copyWith(fontScale: value.clamp(minFontScale, maxFontScale));
   }
 }
 

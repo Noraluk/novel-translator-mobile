@@ -60,7 +60,9 @@ class NovelDetailHeader extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         if (detail.summary.isNotEmpty)
-          Expanded(child: _SummaryBox(summary: detail.summary, lang: lang)),
+          Expanded(
+            child: _SummaryBox(summary: detail.summary, lang: lang),
+          ),
       ],
     );
   }

@@ -8,10 +8,8 @@ part 'gemini_usage_model.g.dart';
 abstract class UsageQuotaModel with _$UsageQuotaModel {
   const UsageQuotaModel._();
 
-  const factory UsageQuotaModel({
-    @Default(0) int used,
-    @Default(0) int limit,
-  }) = _UsageQuotaModel;
+  const factory UsageQuotaModel({@Default(0) int used, @Default(0) int limit}) =
+      _UsageQuotaModel;
 
   factory UsageQuotaModel.fromJson(Map<String, dynamic> json) =>
       _$UsageQuotaModelFromJson(json);
