@@ -90,5 +90,9 @@ To upload staging from GitHub:
 GitHub -> Actions -> Staging CD -> Run workflow
 ```
 
+Leave `groups` empty to upload only. To send the build to testers, create a
+Firebase App Distribution group first, then enter its group alias such as
+`testers`.
+
 Choose `patch` for normal staging uploads. Choose `minor` only when you want to
 move from something like `0.1.x` to `0.2.0`.

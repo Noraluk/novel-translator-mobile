@@ -22,8 +22,8 @@ on:
           - release
       groups:
         description: Firebase App Distribution tester groups
-        required: true
-        default: testers
+        required: false
+        default: ""
       release_notes:
         description: Optional release notes
         required: false
@@ -139,8 +139,13 @@ jobs:
             notes="Staging $APP_VERSION from ${GITHUB_SHA::7}"
           fi
 
+          group_args=()
+          if [ -n "$GROUPS" ]; then
+            group_args=(--groups "$GROUPS")
+          fi
+
           firebase appdistribution:distribute "$apk_path" \
             --app "$FIREBASE_APP_ID" \
-            --groups "$GROUPS" \
+            "${group_args[@]}" \
             --release-notes "$notes" \
             --token "$FIREBASE_TOKEN"
