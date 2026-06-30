@@ -65,7 +65,7 @@ before running the workflow:
 ANDROID_GOOGLE_SERVICES_JSON
 ANDROID_SECRETS_XML
 APP_CONFIG_JSON
-FIREBASE_SERVICE_ACCOUNT_JSON
+FIREBASE_TOKEN
 ```
 
 Secret values should match the local gitignored files:
@@ -76,8 +76,13 @@ android/app/src/main/res/values/secrets.xml
 config/app-config.json
 ```
 
-`FIREBASE_SERVICE_ACCOUNT_JSON` should be a Firebase/Google Cloud service
-account JSON that can upload to Firebase App Distribution.
+Create `FIREBASE_TOKEN` locally with:
+
+```bash
+firebase login:ci
+```
+
+Copy the printed token into the `FIREBASE_TOKEN` secret.
 
 To upload staging from GitHub:
 

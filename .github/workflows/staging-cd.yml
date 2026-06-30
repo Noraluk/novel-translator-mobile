@@ -81,20 +81,17 @@ jobs:
           ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
           ANDROID_SECRETS_XML: ${{ secrets.ANDROID_SECRETS_XML }}
           APP_CONFIG_JSON: ${{ secrets.APP_CONFIG_JSON }}
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           test -n "$ANDROID_GOOGLE_SERVICES_JSON"
           test -n "$ANDROID_SECRETS_XML"
           test -n "$APP_CONFIG_JSON"
-          test -n "$FIREBASE_SERVICE_ACCOUNT_JSON"
+          test -n "$FIREBASE_TOKEN"
 
           mkdir -p android/app/src/main/res/values config
           printf '%s' "$ANDROID_GOOGLE_SERVICES_JSON" > android/app/google-services.json
           printf '%s' "$ANDROID_SECRETS_XML" > android/app/src/main/res/values/secrets.xml
           printf '%s' "$APP_CONFIG_JSON" > config/app-config.json
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
-
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
       - name: Generate Firebase options
         run: bash scripts/write-firebase-options-from-google-services.sh
@@ -134,6 +131,7 @@ jobs:
         env:
           GROUPS: ${{ inputs.groups }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           apk_path="build/app/outputs/flutter-apk/app-${{ inputs.build_mode }}.apk"
           notes="$RELEASE_NOTES"
@@ -144,4 +142,5 @@ jobs:
           firebase appdistribution:distribute "$apk_path" \
             --app "$FIREBASE_APP_ID" \
             --groups "$GROUPS" \
-            --release-notes "$notes"
+            --release-notes "$notes" \
+            --token "$FIREBASE_TOKEN"
