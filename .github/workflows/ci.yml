@@ -37,6 +37,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true # caches the Flutter SDK + pub packages
 
+      - name: Write CI stubs
+        run: bash scripts/write-ci-stubs.sh
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -78,6 +81,9 @@ jobs:
           channel: ${{ env.FLUTTER_CHANNEL }}
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+
+      - name: Write CI stubs
+        run: bash scripts/write-ci-stubs.sh
 
       - name: Install dependencies
         run: flutter pub get
