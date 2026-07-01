@@ -1,0 +1,6 @@
+{
+  "API_BASE_URL": "http://localhost:8080",
+  "GOOGLE_SERVER_CLIENT_ID": "<web OAuth client id — client_type 3 in google-services.json>",
+  "LINE_CHANNEL_ID": "<LINE Login channel id from LINE Developers console>",
+  "AUTH_TOKEN": "<Firebase ID token for web login during local dev; leave empty on device>"
+}

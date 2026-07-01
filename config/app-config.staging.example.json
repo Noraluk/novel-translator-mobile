@@ -1,5 +1,5 @@
 {
-  "API_BASE_URL": "https://api.novel-translator.example.com",
+  "API_BASE_URL": "https://novel-hub.duckdns.org",
   "GOOGLE_SERVER_CLIENT_ID": "<web OAuth client id — client_type 3 in google-services.json>",
   "LINE_CHANNEL_ID": "<LINE Login channel id from LINE Developers console>"
 }

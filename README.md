@@ -16,6 +16,39 @@ For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
 
+## Configuration (environments)
+
+App config is passed at build time via `--dart-define-from-file`. There is one
+file per environment, kept out of version control (real values live in these,
+templates are committed as `*.example.json`):
+
+```text
+config/app-config.local.json      # localhost dev  (http://localhost:8080)
+config/app-config.staging.json    # staging        (https://novel-hub.duckdns.org)
+```
+
+Bootstrap them from the templates:
+
+```bash
+cp config/app-config.local.example.json   config/app-config.local.json
+cp config/app-config.staging.example.json config/app-config.staging.json
+```
+
+Then fill in the real values. `AUTH_TOKEN` is only used for web login during
+local dev — leave it empty on device/mobile.
+
+Run against an environment:
+
+```bash
+# local
+flutter run --dart-define-from-file=config/app-config.local.json
+# staging
+flutter run --release --dart-define-from-file=config/app-config.staging.json
+```
+
+In VS Code, pick the matching launch configuration: `novel_translator_mobile
+(local)` / `(local · profile)` or `novel_translator_mobile (staging · release)`.
+
 ## Android staging distribution
 
 This project can upload a staging APK to Firebase App Distribution. It defaults
@@ -73,8 +106,10 @@ Secret values should match the local gitignored files:
 ```text
 android/app/google-services.json
 android/app/src/main/res/values/secrets.xml
-config/app-config.json
+config/app-config.staging.json
 ```
+
+`APP_CONFIG_JSON` should contain the JSON for the **staging** environment.
 
 Create `FIREBASE_TOKEN` locally with:
 

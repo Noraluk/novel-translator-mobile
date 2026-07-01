@@ -11,6 +11,7 @@ class ApiEndpoints {
 
   //-- novel --//
   static const String novels = '/v1/novels';
+  static const String followingNovels = '$novels/following';
 
   static String novelDetail(String novelId) => '$novels/$novelId';
   static String novelEpisodes(String novelId) => '$novels/$novelId/episodes';

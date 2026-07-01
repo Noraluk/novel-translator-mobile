@@ -100,6 +100,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Expanded(
               child: PageView(
                 controller: _controller,
+                // Swipe navigation is disabled; advance via Next / Skip only.
+                physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (i) => setState(() => _page = i),
                 children: [for (final p in _pages) OnboardingDetail(data: p)],
               ),

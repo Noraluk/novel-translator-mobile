@@ -44,7 +44,7 @@ if [[ -z "$release_notes" ]]; then
 fi
 
 flutter pub get
-flutter build apk "--$BUILD_MODE" --dart-define-from-file=config/app-config.json
+flutter build apk "--$BUILD_MODE" --dart-define-from-file=config/app-config.staging.json
 
 firebase appdistribution:distribute "$APK_PATH" \
   --app "$APP_ID" \

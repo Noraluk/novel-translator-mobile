@@ -62,6 +62,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   bool _restoredInitialPosition = false;
   bool _restoreScheduled = false;
   bool _isRestoringPosition = false;
+  int? _progressSyncedForEpisode;
   bool _isLeaving = false;
   bool _copyingChapter = false;
   bool _translatingChapter = false;
@@ -123,7 +124,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void _onScroll() {
     if (!_scroll.position.hasContentDimensions) return;
     final max = _scroll.position.maxScrollExtent;
-    final value = max <= 0 ? 0.0 : (_scroll.offset / max).clamp(0.0, 1.0);
+    // A chapter short enough to need no scrolling is fully visible → 100% read.
+    final value = max <= 0 ? 1.0 : (_scroll.offset / max).clamp(0.0, 1.0);
     if ((value - _progress.value).abs() > 0.002) {
       _progress.value = value;
     }
@@ -229,7 +231,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return null;
     }
     final max = _scroll.position.maxScrollExtent;
-    if (max <= 0) return 0;
+    // No scrollable extent → the whole chapter fits on screen → fully read.
+    if (max <= 0) return 1;
     return (_scroll.offset / max).clamp(0.0, 1.0);
   }
 
@@ -430,6 +433,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     return '$existing\n\n$text';
   }
 
+  /// Once per displayed chapter, compute reading progress after it lays out.
+  /// The scroll listener only fires while scrolling, so a chapter that fits
+  /// without scrolling would otherwise never leave 0% — here it reads as 100%.
+  /// Restoring a saved position owns the value, so we skip while that runs.
+  void _syncProgressAfterLayout(ReaderChapter chapter) {
+    if (_progressSyncedForEpisode == chapter.episodeIndex) return;
+    _progressSyncedForEpisode = chapter.episodeIndex;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients || _isRestoringPosition) return;
+      final ratio = _currentScrollRatio();
+      if (ratio == null) return;
+      _progress.value = ratio;
+      _lastKnownScrollRatio = ratio;
+    });
+  }
+
   void _restoreInitialPosition(ReaderChapter chapter) {
     if (_restoredInitialPosition || _restoreScheduled) return;
     if (_episodeIndex != widget.episodeIndex) return;
@@ -510,6 +530,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (displayedChapter != null) {
       _ensureParagraphKeys(displayedChapter.paragraphs.length);
       _restoreInitialPosition(displayedChapter);
+      _syncProgressAfterLayout(displayedChapter);
     }
 
     return PopScope(

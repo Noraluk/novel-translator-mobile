@@ -61,6 +61,9 @@ lib/firebase_options.dart
 android/app/src/main/res/values/secrets.xml
 ios/Flutter/Secrets.xcconfig
 
-# Local app config passed via --dart-define-from-file (real values, gitignored).
-# Commit only config/app-config.example.json as a template.
+# Per-environment app config passed via --dart-define-from-file (real values,
+# gitignored). Commit only the *.example.json templates.
+config/app-config.local.json
+config/app-config.staging.json
+# Legacy single-file config (superseded by the per-environment files above).
 config/app-config.json
