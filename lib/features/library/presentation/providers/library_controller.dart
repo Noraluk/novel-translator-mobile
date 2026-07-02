@@ -19,10 +19,7 @@ class LibraryController extends AsyncNotifier<Paginated<LibraryNovel>> {
     if (query.page <= 1) return result;
 
     final previous = state.value?.items ?? const <LibraryNovel>[];
-    return Paginated(
-      items: [...previous, ...result.items],
-      page: result.page,
-    );
+    return Paginated(items: [...previous, ...result.items], page: result.page);
   }
 
   Future<void> _applyQuery(LibraryQuery query) async {

@@ -53,7 +53,9 @@ class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
       'status': q.status.wire,
       'q': q.q,
     };
-    params.removeWhere((_, v) => v == null || (v is String && v.trim().isEmpty));
+    params.removeWhere(
+      (_, v) => v == null || (v is String && v.trim().isEmpty),
+    );
     return params;
   }
 }
