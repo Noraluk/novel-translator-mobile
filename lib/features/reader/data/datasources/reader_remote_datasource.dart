@@ -37,6 +37,8 @@ class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
   const ReaderRemoteDataSourceImpl(this._dio);
   final Dio _dio;
 
+  static const _translationReceiveTimeout = Duration(seconds: 90);
+
   @override
   Future<ReaderChapterModel> fetchEpisode(
     String novelId,
@@ -49,10 +51,10 @@ class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
 
       return ReaderChapterModel.fromJson(res.data!);
     } on DioException catch (e) {
-      throw NetworkException(
-        e.message ?? 'Failed to load chapter',
-        statusCode: e.response?.statusCode,
-      );
+      final message = _errorCode(e) == 'episode_crawl_failed'
+          ? "Couldn't load this chapter — the source failed to load. Please try again."
+          : _errorMessage(e) ?? 'Failed to load chapter';
+      throw NetworkException(message, statusCode: e.response?.statusCode);
     }
   }
 
@@ -130,22 +132,51 @@ class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
       final res = await _dio.post<Map<String, dynamic>>(
         ApiEndpoints.novelEpisodeTranslate(novelId, episodeIndex),
         data: {'text': text, 'is_retry': isRetry},
+        options: Options(receiveTimeout: _translationReceiveTimeout),
       );
       return res.data?['translated_text'] as String? ?? '';
     } on DioException catch (e) {
       if (e.response?.statusCode == 429 &&
           _errorCode(e) == 'translation_usage_exceeded') {
         throw NetworkException(
-          'translation usage exceeded',
+          'Translation limit reached. Please try again later.',
           statusCode: e.response?.statusCode,
         );
       }
 
       throw NetworkException(
-        e.message ?? 'Failed to translate chapter',
+        _translationErrorMessage(e),
         statusCode: e.response?.statusCode,
       );
     }
+  }
+
+  String _translationErrorMessage(DioException e) {
+    final statusCode = e.response?.statusCode;
+    final errorCode = _errorCode(e);
+
+    if (errorCode == 'translation_failed') {
+      if (statusCode != null && statusCode >= 500) {
+        return 'Translation failed because the server is having trouble. Please try again in a moment.';
+      }
+      return "Translation failed. Please check the chapter text and try again.";
+    }
+
+    if (statusCode != null && statusCode >= 500) {
+      return 'Translation service is temporarily unavailable. Please try again in a moment.';
+    }
+
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.sendTimeout) {
+      return 'Translation is taking too long. Please try again in a moment.';
+    }
+
+    if (e.type == DioExceptionType.connectionError) {
+      return 'Cannot reach the translation service. Please check your connection.';
+    }
+
+    return _errorMessage(e) ?? 'Failed to translate chapter. Please try again.';
   }
 
   ChapterSummary _chapterFromJson(Map<String, dynamic> json) => ChapterSummary(
@@ -160,5 +191,14 @@ class ReaderRemoteDataSourceImpl implements ReaderRemoteDataSource {
     final error = data['error'];
     if (error is! Map<String, dynamic>) return null;
     return error['code'] as String?;
+  }
+
+  String? _errorMessage(DioException e) {
+    final data = e.response?.data;
+    if (data is! Map<String, dynamic>) return null;
+    final error = data['error'];
+    if (error is! Map<String, dynamic>) return null;
+    final message = error['message'];
+    return message is String && message.trim().isNotEmpty ? message : null;
   }
 }
