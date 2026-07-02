@@ -360,7 +360,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
     final permissions = ref.read(permissionPolicyProvider);
     if (!permissions.can(AppCapability.useTranslation)) {
-      showUnauthorizedMessage();
       return;
     }
 
@@ -406,16 +405,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       await AppClipboard.setText(nextText);
       _clipboardBuffer = nextText;
       if (!mounted) return;
-      showAppMessage(
-        append
-            ? 'Appended ${_label()} to clipboard'
-            : 'Copied ${_label()} to clipboard',
-        icon: append
-            ? Icons.playlist_add_check_rounded
-            : Icons.content_copy_rounded,
-        accentColor: const Color(0xFF8FBE8F),
-      );
-    } catch (_) {
+      // Android 13+ shows its own system clipboard confirmation, so skip our
+      // in-app toast there to avoid two overlapping messages.
+      if (!AppClipboard.showsSystemCopyConfirmation) {
+        showAppMessage(
+          append
+              ? 'Appended ${_label()} to clipboard'
+              : 'Copied ${_label()} to clipboard',
+          icon: append
+              ? Icons.playlist_add_check_rounded
+              : Icons.content_copy_rounded,
+          accentColor: const Color(0xFF8FBE8F),
+        );
+      }
+    } catch (e, st) {
+      debugPrint('copy chapter failed: $e\n$st');
       if (!mounted) return;
       showAppMessage(
         'Failed to copy chapter',

@@ -15,6 +15,9 @@ void showAppMessage(
   final messenger = scaffoldMessengerKey.currentState;
   if (messenger == null) return;
 
+  final mediaQuery = MediaQuery.maybeOf(messenger.context);
+  final bottomInset = mediaQuery?.padding.bottom ?? 0;
+
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -23,7 +26,7 @@ void showAppMessage(
         backgroundColor: const Color(0xFF2B2B30),
         elevation: 6,
         duration: duration,
-        margin: const EdgeInsets.all(16),
+        margin: EdgeInsets.only(left: 16, right: 16, bottom: 88 + bottomInset),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Row(

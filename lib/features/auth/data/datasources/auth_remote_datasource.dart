@@ -6,6 +6,7 @@ import 'package:novel_translator_mobile/features/auth/data/models/auth_session_m
 
 abstract interface class AuthRemoteDataSource {
   Future<AuthSessionModel> exchangeSocialToken({required String providerToken});
+  Future<void> logout();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -26,6 +27,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on DioException catch (e) {
       throw NetworkException(
         e.message ?? 'Social login request failed',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      await _dio.post<void>(ApiEndpoints.logout);
+    } on DioException catch (e) {
+      throw NetworkException(
+        e.message ?? 'Logout request failed',
         statusCode: e.response?.statusCode,
       );
     }

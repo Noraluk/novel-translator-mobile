@@ -25,9 +25,13 @@ class AuthController extends AsyncNotifier<AuthUser?> {
   }
 
   Future<void> signOut() async {
-    await ref.read(signOutProvider)();
-    ref.read(authTokenProvider.notifier).clear();
     state = const AsyncData(null);
+    ref.read(authTokenProvider.notifier).clear();
+    try {
+      await ref.read(signOutProvider)();
+    } finally {
+      ref.read(authTokenProvider.notifier).clear();
+    }
   }
 }
 

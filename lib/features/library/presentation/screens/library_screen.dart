@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
+import 'package:novel_translator_mobile/features/auth/presentation/providers/auth_controller.dart';
 import 'package:novel_translator_mobile/features/library/domain/entities/library_query.dart';
 import 'package:novel_translator_mobile/features/library/presentation/providers/library_controller.dart';
 import 'package:novel_translator_mobile/features/library/presentation/widgets/library_filter_chips.dart';
@@ -55,6 +56,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(authControllerProvider);
+
+    if (auth.isLoading) {
+      return const AppScreen(
+        padding: EdgeInsets.zero,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (!auth.hasValue || auth.value == null) {
+      return const AppScreen(
+        padding: EdgeInsets.zero,
+        child: _LibraryLoginRequired(),
+      );
+    }
+
     final state = ref.watch(libraryControllerProvider);
     final controller = ref.read(libraryControllerProvider.notifier);
     final status = controller.query.status;
@@ -126,6 +143,100 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LibraryLoginRequired extends StatelessWidget {
+  const _LibraryLoginRequired();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        22,
+        18,
+        22,
+        AppBottomNav.clearance + 16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'My Library',
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF2E3A2F),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Your saved novels and reading progress live here.',
+            style: TextStyle(
+              fontSize: AppFontSizes.caption,
+              color: AppColors.muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const Spacer(),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 108,
+                    height: 108,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.58),
+                      border: Border.all(color: const Color(0xFFE5DDC8)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.06),
+                          blurRadius: 22,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 42,
+                      color: AppColors.deepgreen,
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  const Text(
+                    'Sign in to use your library',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 28,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2E3A2F),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Library is available for signed-in readers so your follows, favorites, and progress can sync across devices. Sign in from the Profile tab when you are ready.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.45,
+                      color: AppColors.muted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Spacer(flex: 2),
         ],
       ),
     );

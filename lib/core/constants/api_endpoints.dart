@@ -8,6 +8,8 @@ class ApiEndpoints {
 
   //-- auth --//
   static const String socialLogin = '/v1/auth/login/social';
+  static const String logout = '/v1/auth/logout';
+  static const String me = '/v1/auth/me';
 
   //-- novel --//
   static const String novels = '/v1/novels';

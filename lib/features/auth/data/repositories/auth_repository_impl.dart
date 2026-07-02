@@ -31,8 +31,18 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> signOut() async {
-    await _social.signOut();
-    await _local.clear();
+    try {
+      await _remote.logout();
+    } catch (_) {
+      // Keep logout local-first from the user's perspective even if the
+      // server-side session is already gone or the network is unavailable.
+    } finally {
+      try {
+        await _social.signOut();
+      } finally {
+        await _local.clear();
+      }
+    }
   }
 
   @override

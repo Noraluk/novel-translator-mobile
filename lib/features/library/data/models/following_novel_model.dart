@@ -21,8 +21,10 @@ abstract class FollowingNovelModel with _$FollowingNovelModel {
     @JsonKey(name: 'novel_cover_url') @Default('') String novelCoverUrl,
     @Default('') String language,
     @JsonKey(name: 'character_count') @Default(0) int characterCount,
-    @JsonKey(name: 'current_episode_index') @Default(0) int currentEpisodeIndex,
-    @JsonKey(name: 'current_episode_name') @Default('') String currentEpisodeName,
+    @JsonKey(name: 'current_episode_index') int? currentEpisodeIndex,
+    @JsonKey(name: 'current_episode_name')
+    @Default('')
+    String currentEpisodeName,
     @JsonKey(name: 'episode_count') @Default(0) int episodeCount,
     @JsonKey(name: 'novel_status') @Default('') String novelStatus,
     @JsonKey(name: 'library_status') @Default('') String libraryStatus,
@@ -33,6 +35,7 @@ abstract class FollowingNovelModel with _$FollowingNovelModel {
     @JsonKey(name: 'last_content_updated_at')
     @Default('')
     String lastContentUpdatedAt,
+    @JsonKey(name: 'reading_progress_percent') double? readingProgressPercent,
   }) = _FollowingNovelModel;
 
   factory FollowingNovelModel.fromJson(Map<String, dynamic> json) =>
@@ -55,5 +58,6 @@ abstract class FollowingNovelModel with _$FollowingNovelModel {
     isFavourite: isFavourite,
     lastReadAt: lastReadAt,
     lastContentUpdatedAt: lastContentUpdatedAt,
+    readingProgressPercent: readingProgressPercent,
   );
 }

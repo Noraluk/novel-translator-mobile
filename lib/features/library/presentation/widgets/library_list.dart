@@ -81,10 +81,7 @@ class _LibraryListState extends State<LibraryList> {
         onRefresh: widget.onRefresh ?? () async {},
         child: ListView(
           controller: _scroll,
-          children: const [
-            SizedBox(height: 120),
-            _EmptyState(),
-          ],
+          children: const [SizedBox(height: 120), _EmptyState()],
         ),
       );
     }
@@ -119,16 +116,9 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.auto_stories_outlined,
-            size: 40,
-            color: AppColors.muted,
-          ),
+          Icon(Icons.auto_stories_outlined, size: 40, color: AppColors.muted),
           SizedBox(height: 12),
-          Text(
-            'Nothing here yet',
-            style: TextStyle(color: AppColors.muted),
-          ),
+          Text('Nothing here yet', style: TextStyle(color: AppColors.muted)),
         ],
       ),
     );
@@ -181,7 +171,7 @@ class _LibraryCardState extends ConsumerState<_LibraryCard> {
     final canViewFavourite = ref
         .watch(permissionPolicyProvider)
         .can(AppCapability.viewFavourite);
-    final int percent = (novel.progress * 100).round();
+    final double percent = novel.progressPercent;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -319,39 +309,43 @@ class _ProgressRow extends StatelessWidget {
   final int currentEpisode;
   final int episodeCount;
   final double progress;
-  final int percent;
+  final double percent;
 
   @override
   Widget build(BuildContext context) {
+    final hasStarted = currentEpisode > 0;
+
     return Row(
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: 'Ch. $currentEpisode',
-                style: const TextStyle(
-                  fontSize: AppFontSizes.body,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+        if (hasStarted) ...[
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Ch. $currentEpisode',
+                  style: const TextStyle(
+                    fontSize: AppFontSizes.body,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
                 ),
-              ),
-              TextSpan(
-                text: ' / $episodeCount',
-                style: const TextStyle(
-                  fontSize: AppFontSizes.body,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.muted,
+                TextSpan(
+                  text: ' / $episodeCount',
+                  style: const TextStyle(
+                    fontSize: AppFontSizes.body,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.muted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
+          const SizedBox(width: 10),
+        ],
         Expanded(child: _ProgressBar(value: progress)),
         const SizedBox(width: 10),
         Text(
-          '$percent%',
+          '${percent.toStringAsFixed(1)}%',
           style: const TextStyle(
             fontSize: AppFontSizes.body,
             fontWeight: FontWeight.bold,
@@ -443,12 +437,13 @@ class _CoverImage extends StatelessWidget {
                 Image.network(
                   imageUrl,
                   fit: BoxFit.cover,
-                  frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                    if (wasSynchronouslyLoaded || frame != null) {
-                      return child;
-                    }
-                    return const SizedBox.shrink();
-                  },
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded || frame != null) {
+                          return child;
+                        }
+                        return const SizedBox.shrink();
+                      },
                   errorBuilder: (context, _, _) => Container(
                     color: coverColor,
                     alignment: Alignment.center,

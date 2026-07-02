@@ -6,12 +6,14 @@ class ReadingProgressModel {
     required this.episodeName,
     required this.paragraphIndex,
     required this.scrollRatio,
+    this.readingProgressPercent,
   });
 
   final int episodeIndex;
   final String episodeName;
   final int? paragraphIndex;
   final double? scrollRatio;
+  final double? readingProgressPercent;
 
   factory ReadingProgressModel.fromJson(Map<String, dynamic> json) {
     return ReadingProgressModel(
@@ -25,6 +27,8 @@ class ReadingProgressModel {
           '',
       paragraphIndex: (json['paragraph_index'] as num?)?.toInt(),
       scrollRatio: (json['scroll_ratio'] as num?)?.toDouble(),
+      readingProgressPercent: (json['reading_progress_percent'] as num?)
+          ?.toDouble(),
     );
   }
 
@@ -33,5 +37,6 @@ class ReadingProgressModel {
     episodeName: episodeName,
     paragraphIndex: paragraphIndex,
     scrollRatio: scrollRatio,
+    readingProgressPercent: readingProgressPercent,
   );
 }
