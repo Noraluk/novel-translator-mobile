@@ -137,6 +137,14 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
 
+          # Fail early with a clear message if the secret isn't a valid
+          # service-account key (client_email is not sensitive).
+          if ! jq -e '.type == "service_account"' "$GOOGLE_APPLICATION_CREDENTIALS" >/dev/null 2>&1; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT is not a valid service-account JSON key"
+            exit 1
+          fi
+          echo "Using service account: $(jq -r '.client_email' "$GOOGLE_APPLICATION_CREDENTIALS")"
+
           apk_path="build/app/outputs/flutter-apk/app-${{ inputs.build_mode }}.apk"
           notes="$RELEASE_NOTES"
           if [ -z "$notes" ]; then
