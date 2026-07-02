@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
 import 'package:novel_translator_mobile/features/reader/presentation/widgets/reader_palette.dart';
 
+/// Transient confirmation shown on the copy button so the user knows which
+/// clipboard action just succeeded (the Android system "copied" alert can't
+/// tell copy from append, and we no longer show an in-app toast for it).
+enum CopyFeedback { none, copied, appended }
+
 class ReaderTopBar extends StatelessWidget {
   const ReaderTopBar({
     super.key,
@@ -12,6 +17,7 @@ class ReaderTopBar extends StatelessWidget {
     required this.onCopy,
     required this.onAppendCopy,
     required this.onMore,
+    this.copyFeedback = CopyFeedback.none,
   });
 
   final ReaderPalette palette;
@@ -21,6 +27,7 @@ class ReaderTopBar extends StatelessWidget {
   final VoidCallback onCopy;
   final VoidCallback onAppendCopy;
   final VoidCallback onMore;
+  final CopyFeedback copyFeedback;
 
   @override
   Widget build(BuildContext context) {
@@ -64,10 +71,16 @@ class ReaderTopBar extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Tooltip(
-            message: 'Copy chapter',
+            message: 'Copy chapter · long-press to append',
             child: _IconButton(
-              icon: Icons.content_copy_rounded,
-              color: palette.icon,
+              icon: switch (copyFeedback) {
+                CopyFeedback.copied => Icons.check_rounded,
+                CopyFeedback.appended => Icons.playlist_add_check_rounded,
+                CopyFeedback.none => Icons.content_copy_rounded,
+              },
+              color: copyFeedback == CopyFeedback.none
+                  ? palette.icon
+                  : const Color(0xFF8FBE8F),
               onTap: onCopy,
               onLongPress: onAppendCopy,
             ),

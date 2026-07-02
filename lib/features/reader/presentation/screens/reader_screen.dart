@@ -65,6 +65,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   int? _progressSyncedForEpisode;
   bool _isLeaving = false;
   bool _copyingChapter = false;
+  CopyFeedback _copyFeedback = CopyFeedback.none;
+  Timer? _copyFeedbackTimer;
   bool _translatingChapter = false;
   bool _allowPop = false;
   bool _canSaveReadingProgress = false;
@@ -115,6 +117,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     WidgetsBinding.instance.removeObserver(this);
     _progressSaveDebounce?.cancel();
     _tapResetTimer?.cancel();
+    _copyFeedbackTimer?.cancel();
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _progress.dispose();
@@ -405,19 +408,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       await AppClipboard.setText(nextText);
       _clipboardBuffer = nextText;
       if (!mounted) return;
-      // Android 13+ shows its own system clipboard confirmation, so skip our
-      // in-app toast there to avoid two overlapping messages.
-      if (!AppClipboard.showsSystemCopyConfirmation) {
-        showAppMessage(
-          append
-              ? 'Appended ${_label()} to clipboard'
-              : 'Copied ${_label()} to clipboard',
-          icon: append
-              ? Icons.playlist_add_check_rounded
-              : Icons.content_copy_rounded,
-          accentColor: const Color(0xFF8FBE8F),
-        );
-      }
+      // No in-app toast: on Android it would stack on top of the system
+      // "copied to clipboard" alert (which can't be disabled). Instead flash a
+      // transient check on the copy button so the user still knows whether a
+      // plain copy or an append just happened.
+      _copyFeedbackTimer?.cancel();
+      setState(
+        () => _copyFeedback = append
+            ? CopyFeedback.appended
+            : CopyFeedback.copied,
+      );
+      _copyFeedbackTimer = Timer(const Duration(milliseconds: 1400), () {
+        if (mounted) setState(() => _copyFeedback = CopyFeedback.none);
+      });
     } catch (e, st) {
       debugPrint('copy chapter failed: $e\n$st');
       if (!mounted) return;
@@ -602,6 +605,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                         palette: palette,
                         label: _label(),
                         title: displayedChapter?.name ?? '',
+                        copyFeedback: _copyFeedback,
                         onBack: () => unawaited(_pop()),
                         onCopy: () => unawaited(
                           _copyChapter(displayedChapter, append: false),
