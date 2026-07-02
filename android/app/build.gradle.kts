@@ -51,9 +51,14 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add a real (secret, NOT committed) release signing config
-            // before publishing. Intentionally left unset — release builds must
-            // not be signed with the committed dev keystore above.
+            // Staging release builds are signed with the project-local dev
+            // keystore so testers can install the distributed APK (an unsigned
+            // release APK fails with "package appears to be invalid") and the
+            // social-login SHA-1 stays stable across builds.
+            //
+            // TODO: Before publishing to Play Store, switch this to a real,
+            // secret (NOT committed) release signing config.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }
