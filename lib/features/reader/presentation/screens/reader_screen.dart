@@ -703,7 +703,7 @@ class _TranslatingOverlay extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                'กำลังแปลภาษา...',
+                'Translating...',
                 style: TextStyle(
                   fontSize: AppFontSizes.body,
                   fontWeight: FontWeight.w700,
