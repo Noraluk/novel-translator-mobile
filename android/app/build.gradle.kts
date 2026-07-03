@@ -67,7 +67,7 @@ android {
     applicationVariants.all {
         outputs.all {
             val output = this as BaseVariantOutputImpl
-            output.outputFileName = "novel hub-$versionName.apk"
+            output.outputFileName = "novel-hub.apk"
         }
     }
 }
