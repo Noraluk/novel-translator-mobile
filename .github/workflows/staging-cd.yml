@@ -145,7 +145,8 @@ jobs:
           fi
           echo "Using service account: $(jq -r '.client_email' "$GOOGLE_APPLICATION_CREDENTIALS")"
 
-          apk_path="build/app/outputs/apk/${{ inputs.build_mode }}/novel hub-$APP_VERSION.apk"
+          apk_version_name="${APP_VERSION%%+*}"
+          apk_path="build/app/outputs/apk/${{ inputs.build_mode }}/novel hub-$apk_version_name.apk"
           if [ ! -f "$apk_path" ]; then
             echo "::error::APK not found at $apk_path"
             find build/app/outputs/apk -name '*.apk' -maxdepth 3 -type f -print
