@@ -8,5 +8,7 @@ abstract interface class AuthRepository {
 
   Future<void> clearSession();
 
+  Future<AuthSession?> refreshSession();
+
   Future<AuthSession?> restoreSession();
 }

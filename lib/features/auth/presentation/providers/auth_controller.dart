@@ -59,10 +59,17 @@ class AuthController extends AsyncNotifier<AuthUser?> {
   }
 
   Future<void> _clearInvalidSession() async {
+    final session = await ref.read(authRepositoryProvider).refreshSession();
+    if (session != null) {
+      ref.read(authTokenProvider.notifier).set(session.accessToken);
+      ref.read(guestModeProvider.notifier).exit();
+      state = AsyncData(session.user);
+      return;
+    }
+
+    state = const AsyncData(null);
     ref.read(authTokenProvider.notifier).clear();
     ref.read(guestModeProvider.notifier).exit();
-    await ref.read(authRepositoryProvider).clearSession();
-    state = const AsyncData(null);
   }
 }
 

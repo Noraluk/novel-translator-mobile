@@ -49,13 +49,38 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> clearSession() => _local.clear();
 
   @override
-  Future<AuthSession?> restoreSession() async {
+  Future<AuthSession?> refreshSession() async {
     final model = await _local.read();
-    final expiresAt = model?.expiresAt;
-    if (expiresAt != null && !expiresAt.isAfter(DateTime.now())) {
+    final refreshToken = model?.refreshToken;
+    if (model == null || refreshToken == null || refreshToken.isEmpty) {
       await _local.clear();
       return null;
     }
-    return model?.toEntity();
+
+    try {
+      final refreshed = await _remote.refreshToken(refreshToken: refreshToken);
+      final refreshedModel = model.copyWith(
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshed.refreshToken,
+        expiresAt: refreshed.expiresAt,
+      );
+      await _local.save(refreshedModel);
+      return refreshedModel.toEntity();
+    } catch (_) {
+      await _local.clear();
+      return null;
+    }
+  }
+
+  @override
+  Future<AuthSession?> restoreSession() async {
+    final model = await _local.read();
+    if (model == null) return null;
+
+    final expiresAt = model.expiresAt;
+    if (expiresAt != null && !expiresAt.isAfter(DateTime.now())) {
+      return refreshSession();
+    }
+    return model.toEntity();
   }
 }

@@ -7,7 +7,7 @@ class AuthErrorInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (_isInvalidToken(err)) {
+    if (err.requestOptions.extra['skipAuth'] != true && _isInvalidToken(err)) {
       onInvalidToken();
     }
     handler.next(err);

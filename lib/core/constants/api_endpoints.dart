@@ -8,6 +8,7 @@ class ApiEndpoints {
 
   //-- auth --//
   static const String socialLogin = '/v1/auth/login/social';
+  static const String refresh = '/v1/auth/refresh';
   static const String logout = '/v1/auth/logout';
   static const String me = '/v1/auth/me';
 

@@ -44,7 +44,6 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     AuthErrorInterceptor(
       onInvalidToken: () {
-        ref.read(authTokenProvider.notifier).clear();
         ref.read(authInvalidTokenSignalProvider.notifier).notify();
       },
     ),
