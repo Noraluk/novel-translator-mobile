@@ -210,85 +210,100 @@ class _LibraryCardState extends ConsumerState<_LibraryCard> {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: TranslatableText(
-                          novel.title,
-                          sourceLanguage: novel.language,
-                          maxLines: 2,
+              child: SizedBox(
+                height: _coverHeight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Group 1 — title + author
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: TranslatableText(
+                                novel.title,
+                                sourceLanguage: novel.language,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: _titleFontSize,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ),
+                            if (canViewFavourite) ...[
+                              const SizedBox(width: 6),
+                              IconButton(
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  minimumSize: Size.zero,
+                                  padding: EdgeInsets.zero,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  novel.isFavourite
+                                      ? Icons.favorite
+                                      : Icons.favorite_border_rounded,
+                                  size: 20,
+                                  color: const Color(0xFFE38B98),
+                                ),
+                                onPressed: _savingFavorite
+                                    ? null
+                                    : () {
+                                        _toggleFavorite();
+                                      },
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${_short(novel.authorName)}  ·  ${novel.novelSource}',
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: _titleFontSize,
-                            height: 1.2,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
+                            fontSize: AppFontSizes.caption,
+                            color: AppColors.muted,
                           ),
-                        ),
-                      ),
-                      if (canViewFavourite) ...[
-                        const SizedBox(width: 6),
-                        IconButton(
-                          style: IconButton.styleFrom(
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            minimumSize: Size.zero,
-                            padding: EdgeInsets.zero,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          icon: Icon(
-                            novel.isFavourite
-                                ? Icons.favorite
-                                : Icons.favorite_border_rounded,
-                            size: 20,
-                            color: const Color(0xFFE38B98),
-                          ),
-                          onPressed: _savingFavorite
-                              ? null
-                              : () {
-                                  _toggleFavorite();
-                                },
                         ),
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${_short(novel.authorName)}  ·  ${novel.novelSource}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: AppFontSizes.caption,
-                      color: AppColors.muted,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  _ProgressRow(
-                    currentEpisode: novel.currentChapter,
-                    episodeCount: novel.episodeCount,
-                    progress: novel.progress,
-                    percent: percent,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _StatusLabel(ongoing: ongoing),
-                      Text(
-                        '${_compact(novel.characterCount)} chars',
-                        style: const TextStyle(
-                          fontSize: AppFontSizes.caption,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.muted,
+                    // Group 2 — progress + status
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _ProgressRow(
+                          currentEpisode: novel.currentChapter,
+                          episodeCount: novel.episodeCount,
+                          progress: novel.progress,
+                          percent: percent,
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _StatusLabel(ongoing: ongoing),
+                            Text(
+                              '${_compact(novel.characterCount)} chars',
+                              style: const TextStyle(
+                                fontSize: AppFontSizes.caption,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
