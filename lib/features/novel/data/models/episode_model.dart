@@ -38,10 +38,6 @@ abstract class EpisodeModel with _$EpisodeModel {
   factory EpisodeModel.fromJson(Map<String, dynamic> json) =>
       _$EpisodeModelFromJson(json);
 
-  Episode toEntity() => Episode(
-    index: index,
-    name: name,
-    isRead: isRead,
-    createdAt: createdAt,
-  );
+  Episode toEntity() =>
+      Episode(index: index, name: name, isRead: isRead, createdAt: createdAt);
 }

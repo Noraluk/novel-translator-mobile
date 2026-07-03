@@ -15,16 +15,6 @@ import 'package:novel_translator_mobile/shared/widgets/app_bottom_nav.dart';
 import 'package:novel_translator_mobile/shared/widgets/app_screen.dart';
 import 'package:novel_translator_mobile/shared/widgets/translate_on_double_tap.dart';
 
-String _formatCount(int n) {
-  final s = n.toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i != 0 && (s.length - i) % 3 == 0) buffer.write(',');
-    buffer.write(s[i]);
-  }
-  return buffer.toString();
-}
-
 const Map<LibraryStatus, String> _statusSubtitles = {
   LibraryStatus.reading: "Titles you've started but haven't finished",
   LibraryStatus.favourite: "Titles you've marked as favourites",
@@ -76,15 +66,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final controller = ref.read(libraryControllerProvider.notifier);
     final status = controller.query.status;
 
-    final totalTitles = state.maybeWhen(
-      data: (page) => page.page.total,
-      orElse: () => 0,
-    );
-    final loadedSources = state.maybeWhen(
-      data: (page) => page.items.map((n) => n.novelSource).toSet().length,
-      orElse: () => 0,
-    );
-
     return AppScreen(
       padding: EdgeInsets.zero,
       child: Column(
@@ -95,11 +76,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _LibraryHeader(
-                  totalTitles: totalTitles,
-                  sourceCount: loadedSources,
-                ),
-                const SizedBox(height: 16),
                 LibrarySearch(onChanged: _onSearchChanged),
                 const SizedBox(height: 16),
                 LibraryFilterChips(
@@ -239,46 +215,6 @@ class _LibraryLoginRequired extends StatelessWidget {
           const Spacer(flex: 2),
         ],
       ),
-    );
-  }
-}
-
-class _LibraryHeader extends StatelessWidget {
-  const _LibraryHeader({required this.totalTitles, required this.sourceCount});
-
-  final int totalTitles;
-  final int sourceCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = <String>[
-      '${_formatCount(totalTitles)} ${totalTitles == 1 ? 'TITLE' : 'TITLES'}',
-      if (sourceCount > 0)
-        '$sourceCount ${sourceCount == 1 ? 'SOURCE' : 'SOURCES'}',
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          parts.join('  ·  '),
-          style: const TextStyle(
-            fontSize: AppFontSizes.eyebrow,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-            color: AppColors.muted,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'My Library',
-          style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF2E3A2F),
-          ),
-        ),
-      ],
     );
   }
 }
