@@ -21,7 +21,7 @@ class App extends ConsumerWidget {
         systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: MaterialApp.router(
-        title: 'Novel Translator',
+        title: 'novel hub',
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: scaffoldMessengerKey,
         theme: ThemeData(

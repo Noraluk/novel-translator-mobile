@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 
 class AuthLoadingScreen extends StatelessWidget {
   const AuthLoadingScreen({super.key});
@@ -7,8 +6,12 @@ class AuthLoadingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: AppColors.cream,
-      body: Center(child: CircularProgressIndicator(color: AppColors.sage)),
+      body: SizedBox.expand(
+        child: Image(
+          image: AssetImage('assets/images/splash-primary.png'),
+          fit: BoxFit.cover,
+        ),
+      ),
     );
   }
 }
