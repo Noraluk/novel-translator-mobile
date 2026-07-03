@@ -16,21 +16,30 @@ class HomeScreen extends ConsumerWidget {
     return const AppScreen(
       padding: EdgeInsets.zero,
       backgroundColor: AppColors.cream,
-      child: Expanded(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + AppBottomNav.clearance),
-          child: Column(
-            children: [
-              Heading(),
-              SizedBox(height: 16),
-              ContinueReading(),
-              SizedBox(height: 24),
-              NewChapter(),
-              SizedBox(height: 24),
-              RecentlyAdded(),
-            ],
+      child: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                16 + AppBottomNav.clearance,
+              ),
+              child: Column(
+                children: [
+                  Heading(),
+                  SizedBox(height: 16),
+                  ContinueReading(),
+                  SizedBox(height: 24),
+                  NewChapter(),
+                  SizedBox(height: 24),
+                  RecentlyAdded(),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

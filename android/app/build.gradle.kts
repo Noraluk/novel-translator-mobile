@@ -1,3 +1,5 @@
+import com.android.build.gradle.internal.api.BaseVariantOutputImpl
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -59,6 +61,13 @@ android {
             // TODO: Before publishing to Play Store, switch this to a real,
             // secret (NOT committed) release signing config.
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    applicationVariants.all {
+        outputs.all {
+            val output = this as BaseVariantOutputImpl
+            output.outputFileName = "novel hub-$versionName.apk"
         }
     }
 }
