@@ -191,10 +191,13 @@ class _BrowseCardState extends ConsumerState<_BrowseCard> {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => context.push(
-        AppRoutes.novelDetailPath(novel.novelId),
-        extra: NovelDetailArgs(language: novel.language),
-      ),
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        context.push(
+          AppRoutes.novelDetailPath(novel.novelId),
+          extra: NovelDetailArgs(language: novel.language),
+        );
+      },
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,

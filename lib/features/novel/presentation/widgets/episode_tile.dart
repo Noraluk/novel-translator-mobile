@@ -23,6 +23,7 @@ class EpisodeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final read = episode.isRead;
+    final dateLabel = _formatEpisodeDate(episode.createdAt);
 
     return InkWell(
       onTap: onTap,
@@ -49,16 +50,46 @@ class EpisodeTile extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: TranslatableText(
-                  episode.name,
-                  sourceLanguage: language,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: AppFontSizes.displaySubheading,
-                    fontWeight: read ? FontWeight.w500 : FontWeight.w600,
-                    color: read ? _readGrey : Colors.black87,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TranslatableText(
+                      episode.name,
+                      sourceLanguage: language,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: AppFontSizes.displaySubheading,
+                        fontWeight: read ? FontWeight.w500 : FontWeight.w600,
+                        color: read ? _readGrey : Colors.black87,
+                      ),
+                    ),
+                    if (dateLabel != null) ...[
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_rounded,
+                            size: 12,
+                            color: read ? _readGrey : AppColors.muted,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              dateLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: read ? _readGrey : AppColors.muted,
+                                fontSize: AppFontSizes.subText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
               const SizedBox(width: 10),
@@ -73,4 +104,33 @@ class EpisodeTile extends StatelessWidget {
       ),
     );
   }
+}
+
+String? _formatEpisodeDate(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return null;
+
+  final parsed = DateTime.tryParse(trimmed);
+  final date = parsed?.toUtc().add(const Duration(hours: 7));
+  if (date == null) return trimmed;
+
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  final month = months[date.month - 1];
+  final hour = date.hour.toString().padLeft(2, '0');
+  final minute = date.minute.toString().padLeft(2, '0');
+  return '$month ${date.day}, ${date.year} · $hour:$minute';
 }

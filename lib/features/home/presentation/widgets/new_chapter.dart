@@ -1,211 +1,219 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
+import 'package:novel_translator_mobile/features/home/domain/entities/home_feed.dart';
+import 'package:novel_translator_mobile/features/home/presentation/providers/home_providers.dart';
+import 'package:novel_translator_mobile/features/home/presentation/utils/home_time_format.dart';
+import 'package:novel_translator_mobile/features/home/presentation/widgets/home_empty_state.dart';
 import 'package:novel_translator_mobile/features/home/presentation/widgets/section_header.dart';
-
-class _NewChapterNovel {
-  const _NewChapterNovel({
-    required this.title,
-    required this.chapter,
-    required this.updatedAgo,
-    required this.unread,
-    required this.color,
-    required this.icon,
-  });
-
-  final String title;
-  final int chapter;
-  final String updatedAgo;
-  final int unread;
-  final Color color;
-  final IconData icon;
-}
+import 'package:novel_translator_mobile/shared/router/app_routes.dart';
+import 'package:novel_translator_mobile/shared/utils/network_image_url.dart';
 
 class NewChapter extends ConsumerWidget {
   const NewChapter({super.key});
 
-  static const List<_NewChapterNovel> _novels = [
-    _NewChapterNovel(
-      title: 'Heavenly Demon Sect',
-      chapter: 721,
-      updatedAgo: '12 min ago',
-      unread: 3,
-      color: Color(0xFFE9B7B7),
-      icon: Icons.album_outlined,
-    ),
-    _NewChapterNovel(
-      title: 'Tower of a Thousand Floors',
-      chapter: 199,
-      updatedAgo: '38 min ago',
-      unread: 1,
-      color: Color(0xFFA9DBC6),
-      icon: Icons.auto_awesome,
-    ),
-    _NewChapterNovel(
-      title: 'Demon Lord\'s Contract',
-      chapter: 55,
-      updatedAgo: '2 hr ago',
-      unread: 5,
-      color: Color(0xFFB8BEEA),
-      icon: Icons.auto_awesome,
-    ),
-    _NewChapterNovel(
-      title: 'The Last Alchemist',
-      chapter: 89,
-      updatedAgo: '5 hr ago',
-      unread: 2,
-      color: Color(0xFFB9DCF0),
-      icon: Icons.auto_awesome,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(
-          title: 'New chapters',
-          subtitle: 'Fresh from your follows',
-          onSeeAll: () {},
-        ),
-        const SizedBox(height: 14),
-        SizedBox(
-          height: 270,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            padding: EdgeInsets.zero,
-            itemCount: _novels.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (context, index) =>
-                _NewChapterCard(novel: _novels[index]),
-          ),
-        ),
-      ],
+    final state = ref.watch(newChaptersProvider);
+    return state.when(
+      loading: () => const _NewChapterSkeleton(),
+      error: (_, _) => const SizedBox.shrink(),
+      data: (feed) {
+        final items = feed.items.take(3).toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(
+              title: 'New chapters',
+              subtitle: 'From novels you follow',
+              onSeeAll: () => context.push(AppRoutes.newChapters),
+            ),
+            const SizedBox(height: 10),
+            if (items.isEmpty)
+              const HomeEmptyState(
+                icon: Icons.check_rounded,
+                title: "You're all caught up",
+                message:
+                    'New chapters from novels you follow will show up here.',
+              )
+            else
+              for (var i = 0; i < items.length; i++) ...[
+                _NewChapterCard(
+                  item: items[i],
+                  color: _colors[i % _colors.length],
+                ),
+                if (i != items.length - 1) const SizedBox(height: 8),
+              ],
+          ],
+        );
+      },
     );
   }
 }
+
+const _colors = [Color(0xFFF0B9B9), Color(0xFFA9E1D4), AppColors.sage];
 
 class _NewChapterCard extends StatelessWidget {
-  const _NewChapterCard({required this.novel});
+  const _NewChapterCard({required this.item, required this.color});
 
-  final _NewChapterNovel novel;
+  final NewChapterNovel item;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final bool darkCover = novel.color.computeLuminance() < 0.5;
-    final Color iconColor = (darkCover ? Colors.white : Colors.black)
-        .withValues(alpha: 0.18);
+    final chapter = item.latestChapter.chapterLabel.isEmpty
+        ? 'Ch. ${item.latestChapter.chapterNumber}'
+        : item.latestChapter.chapterLabel;
+    final timeAgo = formatDateTime(item.latestChapter.detectedAt);
 
-    return SizedBox(
-      width: 150,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              Container(
-                height: 190,
-                decoration: BoxDecoration(
-                  color: novel.color,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: Icon(novel.icon, size: 88, color: iconColor),
+    return InkWell(
+      onTap: () => context.push(
+        AppRoutes.novelDetailPath(item.novelId),
+        extra: const NovelDetailArgs(),
+      ),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        height: 76,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE8E2CF)),
+        ),
+        child: Row(
+          children: [
+            _SmallCover(url: item.novelCoverUrl, color: color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.novelTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'serif',
+                      fontSize: 15.5,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          chapter,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.sage,
+                            fontSize: AppFontSizes.body,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        '  ·  ',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: AppFontSizes.caption,
+                        ),
+                      ),
+                      Flexible(
+                        child: Text(
+                          timeAgo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: AppFontSizes.caption,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const Positioned(top: 10, left: 10, child: _NewBadge()),
-              Positioned(
-                top: 10,
-                right: 10,
-                child: _UnreadBadge(count: novel.unread),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SmallCover extends StatelessWidget {
+  const _SmallCover({required this.url, required this.color});
+
+  final String url;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = resolveNetworkImageUrl(url);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 48,
+        height: 56,
+        child: imageUrl == null
+            ? _CoverFallback(color: color)
+            : Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                headers: networkImageHeaders,
+                errorBuilder: (_, _, _) => _CoverFallback(color: color),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            novel.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: 'serif',
-              fontSize: AppFontSizes.serifDetailTitle,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
+      ),
+    );
+  }
+}
+
+class _CoverFallback extends StatelessWidget {
+  const _CoverFallback({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(color: color),
+      child: Icon(
+        Icons.auto_awesome,
+        color: Colors.white.withValues(alpha: 0.34),
+        size: 26,
+      ),
+    );
+  }
+}
+
+class _NewChapterSkeleton extends StatelessWidget {
+  const _NewChapterSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < 3; i++) ...[
+          Container(
+            height: 76,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE8E2CF)),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Ch. ${novel.chapter}',
-            style: const TextStyle(
-              fontSize: AppFontSizes.body,
-              fontWeight: FontWeight.bold,
-              color: AppColors.deepgreen,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            novel.updatedAgo,
-            style: const TextStyle(
-              fontSize: AppFontSizes.caption,
-              color: AppColors.muted,
-            ),
-          ),
+          if (i != 2) const SizedBox(height: 8),
         ],
-      ),
-    );
-  }
-}
-
-class _NewBadge extends StatelessWidget {
-  const _NewBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE6B84B),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Text(
-        'NEW',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: AppFontSizes.badge,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-}
-
-class _UnreadBadge extends StatelessWidget {
-  const _UnreadBadge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: AppColors.sage,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '$count',
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: AppFontSizes.caption,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+      ],
     );
   }
 }

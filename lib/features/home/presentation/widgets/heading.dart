@@ -13,6 +13,13 @@ class Heading extends ConsumerWidget {
     return 'Good evening';
   }
 
+  static String _readingTitle() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Morning reading';
+    if (hour < 17) return 'Today\'s reading';
+    return 'Tonight\'s reading';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).value;
@@ -36,10 +43,12 @@ class Heading extends ConsumerWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Pick up where you left off',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                _readingTitle(),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: Colors.black87,
+                  height: 1,
+                ),
               ),
             ],
           ),

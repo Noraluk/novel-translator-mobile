@@ -17,6 +17,7 @@ class ReaderTopBar extends StatelessWidget {
     required this.onCopy,
     required this.onAppendCopy,
     required this.onMore,
+    this.onTitleTap,
     this.copyFeedback = CopyFeedback.none,
   });
 
@@ -27,6 +28,7 @@ class ReaderTopBar extends StatelessWidget {
   final VoidCallback onCopy;
   final VoidCallback onAppendCopy;
   final VoidCallback onMore;
+  final VoidCallback? onTitleTap;
   final CopyFeedback copyFeedback;
 
   @override
@@ -42,31 +44,11 @@ class ReaderTopBar extends StatelessWidget {
             onTap: onBack,
           ),
           Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: AppFontSizes.subText,
-                    fontWeight: FontWeight.w600,
-                    color: palette.muted,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: AppFontSizes.displaySubheading,
-                    fontWeight: FontWeight.w700,
-                    color: palette.titleText,
-                  ),
-                ),
-              ],
+            child: _TitleButton(
+              label: label,
+              title: title,
+              palette: palette,
+              onTap: onTitleTap,
             ),
           ),
           const SizedBox(width: 6),
@@ -93,6 +75,68 @@ class ReaderTopBar extends StatelessWidget {
             badge: true,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TitleButton extends StatelessWidget {
+  const _TitleButton({
+    required this.label,
+    required this.title,
+    required this.palette,
+    this.onTap,
+  });
+
+  final String label;
+  final String title;
+  final ReaderPalette palette;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: AppFontSizes.subText,
+              fontWeight: FontWeight.w600,
+              color: palette.muted,
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: AppFontSizes.displaySubheading,
+              fontWeight: FontWeight.w700,
+              color: palette.titleText,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (onTap == null) return content;
+
+    return Tooltip(
+      message: 'Novel details',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: content,
+        ),
       ),
     );
   }

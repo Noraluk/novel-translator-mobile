@@ -149,6 +149,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
           ? progress.episodeName
           : 'Episode ${targetIndex + 1}',
       isRead: true,
+      createdAt: '',
     );
   }
 

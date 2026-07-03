@@ -3,6 +3,11 @@ class AppRoutes {
 
   static const String home = '/';
   static const String homeName = 'home';
+  static const String newChapters = '/new-chapters';
+  static const String newChaptersName = 'newChapters';
+
+  static const String recentlyAdded = '/recently-added';
+  static const String recentlyAddedName = 'recentlyAdded';
 
   static const String library = '/library';
   static const String libraryName = 'library';

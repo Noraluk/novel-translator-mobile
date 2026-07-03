@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:novel_translator_mobile/features/home/presentation/screens/new_chapters_screen.dart';
+import 'package:novel_translator_mobile/features/home/presentation/screens/recently_added_screen.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/screens/browse_screen.dart';
 import 'package:novel_translator_mobile/features/home/presentation/screens/home_screen.dart';
 import 'package:novel_translator_mobile/features/library/presentation/screens/library_screen.dart';
@@ -19,6 +21,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.onboarding,
         name: AppRoutes.onboardingName,
         builder: (context, state) => const OnboardingScreen(),
+      ),
+
+      GoRoute(
+        path: AppRoutes.newChapters,
+        name: AppRoutes.newChaptersName,
+        builder: (context, state) => const NewChaptersScreen(),
+      ),
+
+      GoRoute(
+        path: AppRoutes.recentlyAdded,
+        name: AppRoutes.recentlyAddedName,
+        builder: (context, state) => const RecentlyAddedScreen(),
       ),
 
       GoRoute(

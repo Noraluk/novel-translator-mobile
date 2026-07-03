@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_font_sizes.dart';
 import 'package:novel_translator_mobile/core/errors/app_exception.dart';
 import 'package:novel_translator_mobile/core/permissions/app_capability.dart';
@@ -20,6 +21,7 @@ import 'package:novel_translator_mobile/features/reader/presentation/widgets/rea
 import 'package:novel_translator_mobile/features/reader/presentation/widgets/reader_toc_sheet.dart';
 import 'package:novel_translator_mobile/features/reader/presentation/widgets/reader_top_bar.dart';
 import 'package:novel_translator_mobile/shared/app_messenger.dart';
+import 'package:novel_translator_mobile/shared/router/app_routes.dart';
 import 'package:novel_translator_mobile/shared/services/app_clipboard.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
@@ -166,6 +168,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       }
       _tapCount = 0;
     });
+  }
+
+  void _openNovelDetail() {
+    context.push(
+      AppRoutes.novelDetailPath(widget.novelId),
+      extra: NovelDetailArgs(language: widget.language),
+    );
   }
 
   Future<void> _pop() async {
@@ -607,6 +616,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                         title: displayedChapter?.name ?? '',
                         copyFeedback: _copyFeedback,
                         onBack: () => unawaited(_pop()),
+                        onTitleTap: _openNovelDetail,
                         onCopy: () => unawaited(
                           _copyChapter(displayedChapter, append: false),
                         ),
