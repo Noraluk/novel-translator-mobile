@@ -262,20 +262,24 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(novelDetailProvider(widget.novelId));
 
-    return Scaffold(
-      backgroundColor: AppColors.cream,
-      body: AppScreen(
-        padding: EdgeInsetsGeometry.only(top: 5),
-        child: SafeArea(
-          bottom: false,
-          child: detailAsync.when(
-            loading: () => const NovelDetailSkeleton(),
-            error: (error, _) => _ErrorView(
-              message: '$error',
-              onRetry: () =>
-                  ref.invalidate(novelDetailProvider(widget.novelId)),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (_, _) => _goToBrowse(),
+      child: Scaffold(
+        backgroundColor: AppColors.cream,
+        body: AppScreen(
+          padding: EdgeInsetsGeometry.only(top: 5),
+          child: SafeArea(
+            bottom: false,
+            child: detailAsync.when(
+              loading: () => const NovelDetailSkeleton(),
+              error: (error, _) => _ErrorView(
+                message: '$error',
+                onRetry: () =>
+                    ref.invalidate(novelDetailProvider(widget.novelId)),
+              ),
+              data: (detail) => _buildContent(detail),
             ),
-            data: (detail) => _buildContent(detail),
           ),
         ),
       ),
@@ -327,7 +331,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
                           showFavourite: canViewFavourite,
                           isFavourite: isFavourite,
                           savingFavourite: _savingFavorite,
-                          onBack: _pop,
+                          onBack: _goToBrowse,
                           onToggleFavourite: () => _toggleFavorite(isFavourite),
                         ),
                         Expanded(
@@ -561,10 +565,7 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
     );
   }
 
-  void _pop() {
-    final nav = Navigator.of(context);
-    if (nav.canPop()) nav.pop();
-  }
+  void _goToBrowse() => context.go(AppRoutes.browse);
 }
 
 class _TopBar extends StatelessWidget {

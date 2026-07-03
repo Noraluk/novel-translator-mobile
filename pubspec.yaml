@@ -131,10 +131,6 @@ flutter_native_splash:
   ios: true
   web: false
   color: "#F5F2E2"
-  image: assets/images/splash-primary.png
-  android_gravity: fill
-  ios_content_mode: scaleToFill
-  fullscreen: true
   android_12:
     color: "#F5F2E2"
     image: assets/images/launcher-icon.png
