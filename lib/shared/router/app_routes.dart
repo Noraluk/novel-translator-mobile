@@ -3,6 +3,8 @@ class AppRoutes {
 
   static const String home = '/';
   static const String homeName = 'home';
+  static const String authLoading = '/auth-loading';
+  static const String authLoadingName = 'authLoading';
   static const String newChapters = '/new-chapters';
   static const String newChaptersName = 'newChapters';
 

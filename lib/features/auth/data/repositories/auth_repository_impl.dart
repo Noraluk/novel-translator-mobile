@@ -46,8 +46,16 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> clearSession() => _local.clear();
+
+  @override
   Future<AuthSession?> restoreSession() async {
     final model = await _local.read();
+    final expiresAt = model?.expiresAt;
+    if (expiresAt != null && !expiresAt.isAfter(DateTime.now())) {
+      await _local.clear();
+      return null;
+    }
     return model?.toEntity();
   }
 }

@@ -1,10 +1,25 @@
 import 'package:dio/dio.dart';
 
-/// Lets auth errors continue propagating so each screen can decide how to
-/// present guest-only or signed-out states.
 class AuthErrorInterceptor extends Interceptor {
+  AuthErrorInterceptor({required this.onInvalidToken});
+
+  final void Function() onInvalidToken;
+
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (_isInvalidToken(err)) {
+      onInvalidToken();
+    }
     handler.next(err);
+  }
+
+  bool _isInvalidToken(DioException err) {
+    final data = err.response?.data;
+    if (data is! Map<String, dynamic>) return false;
+
+    final error = data['error'];
+    if (error is! Map<String, dynamic>) return false;
+
+    return error['code'] == 'invalid_token';
   }
 }

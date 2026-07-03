@@ -18,6 +18,18 @@ final authTokenProvider = NotifierProvider<AuthTokenNotifier, String?>(
   AuthTokenNotifier.new,
 );
 
+class AuthInvalidTokenSignalNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void notify() => state++;
+}
+
+final authInvalidTokenSignalProvider =
+    NotifierProvider<AuthInvalidTokenSignalNotifier, int>(
+      AuthInvalidTokenSignalNotifier.new,
+    );
+
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(
     BaseOptions(
@@ -29,7 +41,14 @@ final dioProvider = Provider<Dio>((ref) {
   );
 
   dio.interceptors.add(AuthInterceptor(() => ref.read(authTokenProvider)));
-  dio.interceptors.add(AuthErrorInterceptor());
+  dio.interceptors.add(
+    AuthErrorInterceptor(
+      onInvalidToken: () {
+        ref.read(authTokenProvider.notifier).clear();
+        ref.read(authInvalidTokenSignalProvider.notifier).notify();
+      },
+    ),
+  );
 
   if (kDebugMode) {
     dio.interceptors.add(

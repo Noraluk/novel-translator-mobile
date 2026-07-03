@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:novel_translator_mobile/features/auth/presentation/providers/auth_controller.dart';
+import 'package:novel_translator_mobile/features/auth/presentation/screens/auth_loading_screen.dart';
 import 'package:novel_translator_mobile/features/home/presentation/screens/new_chapters_screen.dart';
 import 'package:novel_translator_mobile/features/home/presentation/screens/recently_added_screen.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/screens/browse_screen.dart';
@@ -14,9 +16,39 @@ import 'package:novel_translator_mobile/shared/widgets/main_shell.dart';
 import 'app_routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final authState = ref.watch(authControllerProvider);
+  final isGuest = ref.watch(guestModeProvider);
+
   return GoRouter(
-    initialLocation: AppRoutes.onboarding,
+    initialLocation: AppRoutes.authLoading,
+    redirect: (context, state) {
+      final isAuthLoading = state.matchedLocation == AppRoutes.authLoading;
+      final isOnboarding = state.matchedLocation == AppRoutes.onboarding;
+      final user = authState.hasValue ? authState.value : null;
+      final isSignedOut = authState.hasValue && user == null;
+
+      if (isAuthLoading) {
+        if (authState.isLoading) return null;
+        return user == null ? AppRoutes.onboarding : AppRoutes.home;
+      }
+
+      if (isSignedOut && !isGuest && !isOnboarding) {
+        return AppRoutes.onboarding;
+      }
+
+      if (isOnboarding && user != null) {
+        return AppRoutes.home;
+      }
+
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: AppRoutes.authLoading,
+        name: AppRoutes.authLoadingName,
+        builder: (context, state) => const AuthLoadingScreen(),
+      ),
+
       GoRoute(
         path: AppRoutes.onboarding,
         name: AppRoutes.onboardingName,

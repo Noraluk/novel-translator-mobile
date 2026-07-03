@@ -59,9 +59,8 @@ class OnboardingAuthSheet extends ConsumerWidget {
     }
   }
 
-  Future<void> _continueAsGuest(BuildContext context, WidgetRef ref) async {
-    await ref.read(authControllerProvider.notifier).signOut();
-    if (!context.mounted) return;
+  void _continueAsGuest(BuildContext context, WidgetRef ref) {
+    ref.read(authControllerProvider.notifier).continueAsGuest();
     Navigator.of(context).pop();
     onStartReading();
   }

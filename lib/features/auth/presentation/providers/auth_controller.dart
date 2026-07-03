@@ -5,9 +5,26 @@ import 'package:novel_translator_mobile/features/auth/domain/entities/auth_user.
 import 'package:novel_translator_mobile/features/auth/domain/entities/social_provider.dart';
 import 'package:novel_translator_mobile/features/auth/presentation/providers/auth_providers.dart';
 
+class GuestModeNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void enter() => state = true;
+  void exit() => state = false;
+}
+
+final guestModeProvider = NotifierProvider<GuestModeNotifier, bool>(
+  GuestModeNotifier.new,
+);
+
 class AuthController extends AsyncNotifier<AuthUser?> {
   @override
   Future<AuthUser?> build() async {
+    ref.listen<int>(authInvalidTokenSignalProvider, (previous, next) {
+      if (previous == null || previous == next) return;
+      _clearInvalidSession();
+    });
+
     final session = await ref.read(authRepositoryProvider).restoreSession();
     if (session != null) {
       ref.read(authTokenProvider.notifier).set(session.accessToken);
@@ -16,22 +33,36 @@ class AuthController extends AsyncNotifier<AuthUser?> {
   }
 
   Future<void> signIn(SocialProvider provider) async {
-    state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final session = await ref.read(signInWithSocialProvider)(provider);
       ref.read(authTokenProvider.notifier).set(session.accessToken);
+      ref.read(guestModeProvider.notifier).exit();
       return session.user;
     });
   }
 
-  Future<void> signOut() async {
-    state = const AsyncData(null);
+  void continueAsGuest() {
     ref.read(authTokenProvider.notifier).clear();
+    ref.read(guestModeProvider.notifier).enter();
+    state = const AsyncData(null);
+  }
+
+  Future<void> signOut() async {
+    state = const AsyncLoading();
     try {
       await ref.read(signOutProvider)();
     } finally {
       ref.read(authTokenProvider.notifier).clear();
+      ref.read(guestModeProvider.notifier).exit();
+      state = const AsyncData(null);
     }
+  }
+
+  Future<void> _clearInvalidSession() async {
+    ref.read(authTokenProvider.notifier).clear();
+    ref.read(guestModeProvider.notifier).exit();
+    await ref.read(authRepositoryProvider).clearSession();
+    state = const AsyncData(null);
   }
 }
 
