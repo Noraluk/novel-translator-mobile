@@ -67,9 +67,3 @@ config/app-config.local.json
 config/app-config.staging.json
 # Legacy single-file config (superseded by the per-environment files above).
 config/app-config.json
-
-# Release/upload signing — real keystore + credentials. NEVER commit these.
-# The committed android/app/dev.keystore (debug only) is intentionally kept.
-android/key.properties
-android/app/upload-keystore.jks
-*.keystore.jks

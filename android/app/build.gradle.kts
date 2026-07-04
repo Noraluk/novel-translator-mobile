@@ -1,17 +1,4 @@
 import com.android.build.gradle.internal.api.BaseVariantOutputImpl
-import java.io.FileInputStream
-import java.util.Properties
-
-// Real (upload) signing config for Play Store builds. Loaded from
-// android/key.properties (gitignored, NOT committed). When the file is
-// absent — local dev, CI staging, external contributors — release builds
-// fall back to the committed dev keystore so nothing breaks.
-val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
-val hasReleaseKeystore = keystorePropertiesFile.exists()
-if (hasReleaseKeystore) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-}
 
 plugins {
     id("com.android.application")
@@ -61,30 +48,18 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
-
-        // Real release/upload key, only defined when key.properties is present.
-        if (hasReleaseKeystore) {
-            create("release") {
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-            }
-        }
     }
 
     buildTypes {
         release {
-            // Play Store builds sign with the real upload key from
-            // key.properties. Without it (local dev, CI staging distributed via
-            // Firebase, external contributors) fall back to the committed dev
-            // keystore so the APK stays installable and the social-login SHA-1
-            // stays stable.
-            signingConfig = if (hasReleaseKeystore) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // Staging release builds are signed with the project-local dev
+            // keystore so testers can install the distributed APK (an unsigned
+            // release APK fails with "package appears to be invalid") and the
+            // social-login SHA-1 stays stable across builds.
+            //
+            // TODO: Before publishing to Play Store, switch this to a real,
+            // secret (NOT committed) release signing config.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
