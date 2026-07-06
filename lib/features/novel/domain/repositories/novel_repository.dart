@@ -9,4 +9,8 @@ abstract interface class NovelRepository {
   Future<NovelDetail> fetchNovelDetail(String novelId);
   Future<Paginated<Episode>> fetchEpisodes(String novelId, int page);
   Future<void> toggleFavorite(String novelId);
+
+  /// Requests the backend to add (crawl) a novel from an external [source]
+  /// (e.g. `kakuyomu`) at the given [url]. Throws [AppException] on failure.
+  Future<void> addNovel({required String source, required String url});
 }

@@ -12,6 +12,7 @@ import 'package:novel_translator_mobile/features/master_data/domain/usecases/fet
 import 'package:novel_translator_mobile/features/novel/data/datasources/novel_remote_datasource.dart';
 import 'package:novel_translator_mobile/features/novel/data/repositories/novel_repository_impl.dart';
 import 'package:novel_translator_mobile/features/novel/domain/repositories/novel_repository.dart';
+import 'package:novel_translator_mobile/features/novel/domain/usecases/add_novel.dart';
 import 'package:novel_translator_mobile/features/novel/domain/usecases/fetch_novels.dart';
 import 'package:novel_translator_mobile/features/novel/domain/usecases/toggle_novel_favorite.dart';
 
@@ -39,6 +40,10 @@ final fetchNovelsProvider = Provider(
 
 final toggleNovelFavoriteProvider = Provider(
   (ref) => ToggleNovelFavorite(ref.watch(novelDataSourceProvider)),
+);
+
+final addNovelProvider = Provider(
+  (ref) => AddNovel(ref.watch(novelDataSourceProvider)),
 );
 
 final fetchGenresProvider = Provider(

@@ -31,4 +31,8 @@ class NovelRepositoryImpl implements NovelRepository {
   @override
   Future<void> toggleFavorite(String novelId) =>
       _remote.toggleFavorite(novelId);
+
+  @override
+  Future<void> addNovel({required String source, required String url}) =>
+      _remote.addNovel(source: source, url: url);
 }

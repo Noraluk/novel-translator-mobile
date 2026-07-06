@@ -14,6 +14,7 @@ class ApiEndpoints {
 
   //-- novel --//
   static const String novels = '/v1/novels';
+  static const String createNovel = '$novels/crawl/detail';
   static const String followingNovels = '$novels/following';
   static const String continueReading = '$novels/continue-reading';
   static const String followingNewChapters = '$followingNovels/new-chapters';

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:novel_translator_mobile/core/constants/theme/app_colors.dart';
+import 'package:novel_translator_mobile/features/browse/presentation/widgets/add_novel_dialog.dart';
+import 'package:novel_translator_mobile/features/browse/presentation/widgets/add_novel_success_dialog.dart';
 import 'package:novel_translator_mobile/features/browse/presentation/widgets/browse_filter_sheet.dart';
 import 'package:novel_translator_mobile/features/browse/providers/browse_controller.dart';
 import 'package:novel_translator_mobile/features/novel/domain/entities/novel_query.dart';
@@ -56,6 +58,17 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     });
   }
 
+  Future<void> _onAddNovel() async {
+    final added = await AddNovelDialog.show(context);
+    if (!added || !mounted) return;
+
+    // Surface the pending crawl in the list and confirm to the user.
+    await ref.read(browseControllerProvider.notifier).refresh();
+    if (!mounted) return;
+
+    await AddNovelSuccessDialog.show(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(browseControllerProvider);
@@ -75,6 +88,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                 BrowseSearch(
                   onChanged: _onSearchChanged,
                   onFilter: () => BrowseFilterSheet.show(context),
+                  onAdd: _onAddNovel,
                   activeFilterCount: filterCount,
                 ),
                 const SizedBox(height: 16),

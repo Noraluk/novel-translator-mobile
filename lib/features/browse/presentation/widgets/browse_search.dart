@@ -8,12 +8,14 @@ class BrowseSearch extends StatelessWidget {
     this.controller,
     this.onChanged,
     this.onFilter,
+    this.onAdd,
     this.activeFilterCount = 0,
   });
 
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onFilter;
+  final VoidCallback? onAdd;
   final int activeFilterCount;
 
   static const Color border = Color(0xFFE6E3D6);
@@ -44,6 +46,11 @@ class BrowseSearch extends StatelessWidget {
                   child: TextField(
                     controller: controller,
                     onChanged: onChanged,
+                    textInputAction: TextInputAction.search,
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    onSubmitted: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
                     style: const TextStyle(
                       fontSize: AppFontSizes.displaySubheading,
                     ),
@@ -62,9 +69,43 @@ class BrowseSearch extends StatelessWidget {
             ),
           ),
         ),
+        if (onAdd != null) ...[
+          const SizedBox(width: 10),
+          _AddButton(onTap: onAdd),
+        ],
         const SizedBox(width: 10),
         _FilterButton(onTap: onFilter, count: activeFilterCount),
       ],
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton({this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Ink(
+        height: 52,
+        width: 52,
+        decoration: BoxDecoration(
+          color: AppColors.deepgreen,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.deepgreen.withValues(alpha: 0.28),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: const Icon(Icons.add_rounded, size: 26, color: Colors.white),
+      ),
     );
   }
 }

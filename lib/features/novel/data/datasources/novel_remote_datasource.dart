@@ -13,6 +13,7 @@ abstract interface class NovelRemoteDataSource {
   Future<NovelDetailModel> fetchNovelDetail(String novelId);
   Future<Paginated<EpisodeModel>> fetchEpisodes(String novelId, int page);
   Future<void> toggleFavorite(String novelId);
+  Future<void> addNovel({required String source, required String url});
 }
 
 class NovelRemoteDataSourceImpl implements NovelRemoteDataSource {
@@ -80,6 +81,26 @@ class NovelRemoteDataSourceImpl implements NovelRemoteDataSource {
       throw NetworkException(
         e.message ?? 'Failed to update favorite',
         statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
+  @override
+  Future<void> addNovel({required String source, required String url}) async {
+    try {
+      await _dio.post<void>(
+        ApiEndpoints.createNovel,
+        data: {'source': source, 'url': url},
+      );
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final error = data is Map && data['error'] is Map
+          ? data['error'] as Map
+          : null;
+      throw NetworkException(
+        (error?['message'] as String?) ?? e.message ?? 'Failed to add novel',
+        statusCode: e.response?.statusCode,
+        code: error?['code'] as String?,
       );
     }
   }
