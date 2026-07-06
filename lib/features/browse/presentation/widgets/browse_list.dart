@@ -78,11 +78,13 @@ class BrowseList extends StatefulWidget {
     super.key,
     required this.novels,
     this.onEndReached,
+    this.onRefresh,
     this.hasMore = false,
   });
 
   final List<Novel> novels;
   final VoidCallback? onEndReached;
+  final Future<void> Function()? onRefresh;
   final bool hasMore;
 
   @override
@@ -115,28 +117,44 @@ class _BrowseListState extends State<BrowseList> {
   @override
   Widget build(BuildContext context) {
     if (widget.novels.isEmpty) {
-      return const Center(
-        child: Text(
-          'No novels found',
-          style: TextStyle(color: AppColors.muted),
+      return RefreshIndicator(
+        onRefresh: widget.onRefresh ?? () async {},
+        color: AppColors.deepgreen,
+        child: ListView(
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 160),
+            Center(
+              child: Text(
+                'No novels found',
+                style: TextStyle(color: AppColors.muted),
+              ),
+            ),
+          ],
         ),
       );
     }
 
-    return ListView.separated(
-      controller: _scroll,
-      padding: EdgeInsets.zero,
-      itemCount: widget.novels.length + (widget.hasMore ? 1 : 0),
-      separatorBuilder: (_, _) => const SizedBox(height: 14),
-      itemBuilder: (context, index) {
-        if (index >= widget.novels.length) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
-        return _BrowseCard(novel: widget.novels[index]);
-      },
+    return RefreshIndicator(
+      onRefresh: widget.onRefresh ?? () async {},
+      color: AppColors.deepgreen,
+      child: ListView.separated(
+        controller: _scroll,
+        padding: EdgeInsets.zero,
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: widget.novels.length + (widget.hasMore ? 1 : 0),
+        separatorBuilder: (_, _) => const SizedBox(height: 14),
+        itemBuilder: (context, index) {
+          if (index >= widget.novels.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          return _BrowseCard(novel: widget.novels[index]);
+        },
+      ),
     );
   }
 }

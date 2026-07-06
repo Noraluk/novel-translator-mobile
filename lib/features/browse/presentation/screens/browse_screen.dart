@@ -134,6 +134,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                     novels: page.items,
                     hasMore: page.page.hasNext,
                     onEndReached: controller.loadMore,
+                    onRefresh: controller.refresh,
                   ),
                 ),
               ),

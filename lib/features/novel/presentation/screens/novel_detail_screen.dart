@@ -104,6 +104,17 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
     }
   }
 
+  /// Pull-to-refresh: refetch the novel detail, the current episode page, and
+  /// the reading progress together, waiting for all before hiding the spinner.
+  Future<void> _refreshDetail() async {
+    ref.invalidate(novelDetailProvider(widget.novelId));
+    await Future.wait([
+      _loadEpisodes(page: _page?.page ?? 1),
+      _loadReadingProgress(),
+      ref.read(novelDetailProvider(widget.novelId).future),
+    ]).catchError((_) => const <Object?>[]);
+  }
+
   Future<void> _loadReadingProgress() async {
     final user = await ref.read(authControllerProvider.future);
     if (!mounted) return;
@@ -475,34 +486,42 @@ class _NovelDetailScreenState extends ConsumerState<NovelDetailScreen> {
             ),
           ),
           Expanded(
-            child: CustomScrollView(
-              controller: scrollController,
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-                    child: _ChaptersHeader(readCount: readCount, total: total),
+            child: RefreshIndicator(
+              onRefresh: _refreshDetail,
+              color: AppColors.deepgreen,
+              child: CustomScrollView(
+                controller: scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                      child: _ChaptersHeader(
+                        readCount: readCount,
+                        total: total,
+                      ),
+                    ),
                   ),
-                ),
-                SliverToBoxAdapter(
-                  child: _PaginationBar(
-                    page: _page,
-                    loading: _loadingEpisodes,
-                    onPrev: () => _goToPage((_page?.page ?? 1) - 1),
-                    onNext: () => _goToPage((_page?.page ?? 1) + 1),
-                    onSelect: _goToPage,
+                  SliverToBoxAdapter(
+                    child: _PaginationBar(
+                      page: _page,
+                      loading: _loadingEpisodes,
+                      onPrev: () => _goToPage((_page?.page ?? 1) - 1),
+                      onNext: () => _goToPage((_page?.page ?? 1) + 1),
+                      onSelect: _goToPage,
+                    ),
                   ),
-                ),
-                const SliverToBoxAdapter(
-                  child: Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Color(0x14000000),
+                  const SliverToBoxAdapter(
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0x14000000),
+                    ),
                   ),
-                ),
-                _buildEpisodesSliver(),
-                const SliverToBoxAdapter(child: SizedBox(height: 110)),
-              ],
+                  _buildEpisodesSliver(),
+                  const SliverToBoxAdapter(child: SizedBox(height: 110)),
+                ],
+              ),
             ),
           ),
         ],
